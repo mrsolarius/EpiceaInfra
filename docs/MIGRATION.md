@@ -180,7 +180,22 @@ Les applications installées depuis le store et absentes de l'image se réinstal
 
 ### Étape 7 - Jellyfin et Immich
 
-- **Jellyfin :** l'assistant de premier démarrage s'ouvre. Créer les bibliothèques `/media/movies`, `/media/shows` et `/media/music`. L'ancienne configuration (utilisateurs, historique de lecture) est archivée dans `vault/migration/datastore/var/lib/jellyfin`. Les chemins ont changé, donc on ne la réutilise pas telle quelle.
+- **Jellyfin :** après `files`, l'assistant de premier démarrage s'ouvre.
+  1. Créer le compte administrateur sous le nom **`MrSolarius`**, l'ancien admin : il retrouve ainsi son historique, et garde le mot de passe choisi dans l'assistant.
+  2. Créer les bibliothèques `/media/movies`, `/media/shows` et `/media/music`, et attendre la fin du scan.
+  3. Créer une clé : Tableau de bord > Clés API > +.
+  4. Reprendre les comptes et l'historique de l'ancien serveur :
+
+     ```bash
+     sudo JELLYFIN_API_KEY=<clé> ./migration/restore-on-srv-main.sh jellyfin
+     ```
+
+  - Les 29 autres comptes sont recréés avec leurs droits, leurs préférences de langue et leur **mot de passe actuel**.
+  - Exception : 2 comptes très anciens (poulpeton, Elviira) ont un hachage que Jellyfin 10.11 refuse. Le script leur donne un mot de passe provisoire, affiché une seule fois : le noter.
+  - Pour chaque compte, les médias vus, les reprises de lecture et les favoris sont reportés sur les fichiers retrouvés à leur chemin. Les entrées des médias supprimés depuis sont ignorées.
+  - Relançable : un compte existant n'est pas modifié, et un média lu depuis sur le nouveau serveur n'est pas écrasé. Si des médias sont « introuvables » (scan pas fini), relancer plus tard.
+  - Jellyfin est arrêté quelques secondes, le temps d'écrire les mots de passe dans sa base.
+  - Le reste de l'ancienne configuration (métadonnées, plugins) reste archivé dans `vault/migration/datastore/var/lib/jellyfin`.
 - **Immich :** créer ton compte, générer une clé d'API, puis importer `/mnt/tank/photos/a-importer` avec l'outil en ligne de commande d'Immich (`immich upload --recursive`) ou avec `immich-go`. Supprimer le dossier une fois l'import vérifié. Les photos d'appareil qui étaient dans `Data/` peuvent être importées de la même façon.
 
 ### AMP : le parcours complet

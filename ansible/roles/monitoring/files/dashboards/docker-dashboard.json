@@ -208,7 +208,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(container_cpu_usage_seconds_total{name!=\"\"}[5m])) * 100",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{name!=\"\"}[5m])) / scalar(sum(machine_cpu_cores)) * 100",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -537,7 +537,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "rate(container_cpu_usage_seconds_total{name=~\"$container\"}[5m]) * 100",
+          "expr": "rate(container_cpu_usage_seconds_total{name=~\"$container\"}[5m]) / scalar(sum(machine_cpu_cores)) * 100",
           "legendFormat": "{{name}}",
           "range": true,
           "refId": "A"
@@ -1193,7 +1193,7 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "rate(container_cpu_usage_seconds_total{name=~\"$container\"}[5m]) * 100",
+          "expr": "rate(container_cpu_usage_seconds_total{name=~\"$container\"}[5m]) / scalar(sum(machine_cpu_cores)) * 100",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",

@@ -7,6 +7,9 @@
 #   restore-on-srv-main.sh files       Médiathèque, seedbox, photos, uploads Backpaking, données Nextcloud
 #   restore-on-srv-main.sh databases   Bases PostgreSQL de Litopia et Backpaking
 #   restore-on-srv-main.sh amp         Serveurs de jeu AMP et leur MySQL (après le rôle amp)
+#   restore-on-srv-main.sh jellyfin    Comptes Jellyfin (mots de passe compris), vus, reprises, favoris
+#                                      (après files, l'assistant Jellyfin et le scan des bibliothèques ;
+#                                      JELLYFIN_API_KEY=<clé créée dans Tableau de bord > Clés API>)
 #
 # Nextcloud (base MariaDB -> PostgreSQL) se termine à la main : docs/MIGRATION.md, étape 6.
 # Relançable : rsync ne recopie que les différences.
@@ -23,7 +26,7 @@ log() { echo "[$(date '+%F %T')] $*"; }
 die() { echo "ERREUR : $*" >&2; exit 1; }
 
 [[ $EUID -eq 0 ]] || die "à lancer en root sur srv-main"
-[[ "$MODE" =~ ^(files|databases|amp)$ ]] || die "usage : $0 files|databases|amp"
+[[ "$MODE" =~ ^(files|databases|amp|jellyfin)$ ]] || die "usage : $0 files|databases|amp|jellyfin"
 ssh $SSH_OPTS "$BACKUP" "test -d '$SRC'" || die "$BACKUP:$SRC inaccessible"
 
 pull() {  # pull <chemin source> <destination> <uid:gid> [options rsync]
@@ -112,6 +115,36 @@ case "$MODE" in
     } | docker exec -i -e MYSQL_PWD="$pw" amp-mysql mysql -uroot
     systemctl restart ampinstmgr
     log "AMP redémarré : vérifier les instances sur le panneau (licence à réactiver si demandé)."
+    ;;
+  jellyfin)
+    # Comptes et historique repris par l'API (le nouveau Jellyfin garde ses bibliothèques et ses
+    # chemins /media/...), sauf les mots de passe : leur hachage est recopié dans la base, Jellyfin arrêté.
+    [[ -n "${JELLYFIN_API_KEY:-}" ]] || die "JELLYFIN_API_KEY manquant : Tableau de bord Jellyfin > Clés API > +"
+    importer="$(dirname "$(readlink -f "$0")")/jellyfin-import.py"
+    [[ -f "$importer" ]] || die "$importer introuvable (copier tout le dossier scripts/migration)"
+    old=$(mktemp -d)
+    trap 'rm -rf "$old"' EXIT
+    log "== Jellyfin : bases de l'ancien serveur"
+    for f in jellyfin.db library.db; do
+      ssh $SSH_OPTS "$BACKUP" "cat '$SRC/datastore/var/lib/jellyfin/data/$f'" > "$old/$f"
+    done
+    ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' jellyfin | awk '{print $1}')
+    [[ -n "$ip" ]] || die "conteneur jellyfin introuvable ou arrêté"
+    log "== Comptes et historique"
+    # En cas d'erreur, les comptes déjà créés reçoivent quand même leur mot de passe
+    api_ok=1
+    python3 -I "$importer" api --old "$old" --url "http://$ip:8096" --api-key "$JELLYFIN_API_KEY" || api_ok=0
+    db="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/config"}}{{.Source}}{{end}}{{end}}' jellyfin)/data/jellyfin.db"
+    if [[ $(python3 -I "$importer" passwords --old "$old" --db "$db" --check) -gt 0 ]]; then
+      log "== Mots de passe (Jellyfin arrêté quelques secondes)"
+      compose jellyfin stop
+      python3 -I "$importer" passwords --old "$old" --db "$db"
+      compose jellyfin start
+    else
+      log "  Mots de passe : aucun compte en attente"
+    fi
+    (( api_ok )) || die "import incomplet (voir ci-dessus) : corriger puis relancer, ce qui est fait ne sera pas refait"
+    log "Chacun se reconnecte avec son ancien mot de passe. Utilisateurs sans historique : rien à faire."
     ;;
 esac
 log "Terminé."
