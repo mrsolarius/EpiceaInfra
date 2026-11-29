@@ -52,5 +52,10 @@ sanoid_templates:
 sanoid_datasets:
   - {name: "vault/srv-main", template: "backup", recursive: true}
 
+# ASUS X99-A II : ventilateurs et températures carte mère sur une Nuvoton NCT6791D,
+# réservée par le BIOS à l'ACPI -> acpi_enforce_resources=lax pour que nct6775 y accède
+hardware_metrics_hwmon_modules: ["nct6775"]
+hardware_metrics_kernel_params: ["acpi_enforce_resources=lax"]
+
 # Réseau local autorisé à scraper le node exporter
 backup_lan_cidr: "192.168.1.0/24"

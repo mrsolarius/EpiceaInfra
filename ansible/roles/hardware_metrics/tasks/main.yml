@@ -15,6 +15,29 @@
 # ----------------------------------------
 # Capteurs de la carte mère (ventilateurs)
 # ----------------------------------------
+- name: Ajouter les paramètres noyau des capteurs
+  ansible.builtin.copy:
+    content: |
+      # Géré par Ansible (rôle hardware_metrics)
+      GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT {{ hardware_metrics_kernel_params | join(' ') }}"
+    dest: /etc/default/grub.d/90-hwmon.cfg
+    mode: '0644'
+  when: hardware_metrics_kernel_params | length > 0
+  notify: Mettre à jour grub
+
+- name: Vérifier les paramètres noyau actifs
+  ansible.builtin.command: cat /proc/cmdline
+  register: hardware_metrics_cmdline
+  changed_when: false
+  when: hardware_metrics_kernel_params | length > 0
+
+- name: Signaler qu'un redémarrage est nécessaire
+  ansible.builtin.debug:
+    msg: "Redémarrer {{ inventory_hostname }} pour activer : {{ hardware_metrics_kernel_params | reject('in', hardware_metrics_cmdline.stdout.split()) | join(' ') }}"
+  when:
+    - hardware_metrics_kernel_params | length > 0
+    - hardware_metrics_kernel_params | reject('in', hardware_metrics_cmdline.stdout.split()) | list | length > 0
+
 - name: Charger les pilotes de capteurs au démarrage
   ansible.builtin.copy:
     content: "{{ hardware_metrics_hwmon_modules | join('\n') }}\n"
@@ -27,6 +50,8 @@
     name: "{{ item }}"
     state: present
   loop: "{{ hardware_metrics_hwmon_modules }}"
+  # Avant redémarrage avec les paramètres noyau, le pilote se charge sans trouver la puce
+  failed_when: false
 
 # ----------------------------------------
 # Disques et pools ZFS (disks.prom)

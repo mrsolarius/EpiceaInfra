@@ -2,3 +2,7 @@
 - name: Recharger systemd
   ansible.builtin.systemd_service:
     daemon_reload: true
+
+- name: Mettre à jour grub
+  ansible.builtin.command: update-grub
+  changed_when: true

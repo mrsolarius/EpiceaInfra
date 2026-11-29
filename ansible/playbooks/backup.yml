@@ -33,3 +33,15 @@
       ansible.builtin.include_role:
         name: ../roles/backup_server
         tasks_from: source.yml
+
+# En dernier : le timer peut se déclencher dès son démarrage (Persistent=true)
+- name: Activer la réplication planifiée
+  hosts: backup
+  become: true
+  tags: [backup]
+
+  tasks:
+    - name: Démarrer le timer syncoid
+      ansible.builtin.import_role:
+        name: ../roles/backup_server
+        tasks_from: timer.yml

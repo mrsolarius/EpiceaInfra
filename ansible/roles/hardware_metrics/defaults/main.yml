@@ -10,3 +10,8 @@ hardware_metrics_textfile_dir: "/var/lib/prometheus/node-exporter"
 # Sans eux, node_hwmon_fan_rpm n'existe pas. Trouver le bon pilote : sensors-detect (lm-sensors).
 # Ex : ["nct6775"] pour les puces Nuvoton NCT67xx (cartes ASUS, ASRock, MSI...)
 hardware_metrics_hwmon_modules: []
+
+# Paramètres noyau ajoutés au démarrage (prise en compte au prochain redémarrage).
+# Ex : ["acpi_enforce_resources=lax"] quand le BIOS réserve la puce de capteurs à l'ACPI
+# (dmesg : « nct6775: ... ACPI: OSL: Resource conflict »), fréquent sur les cartes ASUS.
+hardware_metrics_kernel_params: []
