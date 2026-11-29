@@ -21,6 +21,8 @@
       tags: [zfs]
     - role: ../roles/backup_server
       tags: [backup]
+    - role: ../roles/hardware_metrics
+      tags: [hardware, monitoring]
 
 - name: Autoriser la réplication sur srv-main
   hosts: production

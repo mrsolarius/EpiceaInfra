@@ -1,0 +1,9 @@
+[Unit]
+Description=Métriques des disques et pools ZFS pour le node exporter
+After=zfs-mount.service
+
+[Service]
+Type=oneshot
+Environment=TEXTFILE_DIR={{ hardware_metrics_textfile_dir }}
+ExecStart=/usr/local/sbin/disk-metrics
+Nice=10

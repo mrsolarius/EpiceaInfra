@@ -1,0 +1,55 @@
+---
+# ========================================
+# Role: hardware_metrics
+# Description: Capteurs matériels (ventilateurs, températures) et état des disques
+#              exposés au node exporter (dashboard « Bare Metal »)
+# ========================================
+# Le SMART (smartmon.prom, nvme.prom) vient des timers du paquet
+# prometheus-node-exporter-collectors, installé avec le node exporter.
+
+- name: Installer les outils de lecture des disques
+  ansible.builtin.apt:
+    name: [smartmontools, util-linux]
+    state: present
+
+# ----------------------------------------
+# Capteurs de la carte mère (ventilateurs)
+# ----------------------------------------
+- name: Charger les pilotes de capteurs au démarrage
+  ansible.builtin.copy:
+    content: "{{ hardware_metrics_hwmon_modules | join('\n') }}\n"
+    dest: /etc/modules-load.d/hwmon.conf
+    mode: '0644'
+  when: hardware_metrics_hwmon_modules | length > 0
+
+- name: Charger les pilotes de capteurs maintenant
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ hardware_metrics_hwmon_modules }}"
+
+# ----------------------------------------
+# Disques et pools ZFS (disks.prom)
+# ----------------------------------------
+- name: Déployer le script de métriques des disques
+  ansible.builtin.copy:
+    src: disk-metrics.py
+    dest: /usr/local/sbin/disk-metrics
+    mode: '0755'
+
+- name: Déployer le service et le timer des métriques des disques
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop:
+    - disk-metrics.service
+    - disk-metrics.timer
+  notify: Recharger systemd
+
+- name: Activer le timer des métriques des disques
+  ansible.builtin.systemd_service:
+    name: disk-metrics.timer
+    state: started
+    enabled: true
+    daemon_reload: true

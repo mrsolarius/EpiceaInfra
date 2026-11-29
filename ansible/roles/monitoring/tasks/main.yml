@@ -132,6 +132,13 @@
     group: "{{ common_system_group }}"
   notify: Restart monitoring
 
+# Remplacé par bare-metal-dashboard.json (le copy ci-dessus ne supprime pas les anciens fichiers)
+- name: Supprimer l'ancien dashboard Bare Metal & NFS
+  ansible.builtin.file:
+    path: "{{ storage.ansible.compose }}/monitoring/grafana/provisioning/dashboards/node-exporter-dashboard.json"
+    state: absent
+  notify: Restart monitoring
+
 - name: Générer fichier .env Monitoring
   ansible.builtin.template:
     src: monitoring.env.j2

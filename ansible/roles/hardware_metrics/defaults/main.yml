@@ -1,0 +1,12 @@
+---
+# ========================================
+# Role: hardware_metrics - valeurs par défaut
+# ========================================
+
+# Dossier lu par le collecteur textfile du node exporter Ubuntu
+hardware_metrics_textfile_dir: "/var/lib/prometheus/node-exporter"
+
+# Pilotes de capteurs de la carte mère (ventilateurs, températures), chargés au démarrage.
+# Sans eux, node_hwmon_fan_rpm n'existe pas. Trouver le bon pilote : sensors-detect (lm-sensors).
+# Ex : ["nct6775"] pour les puces Nuvoton NCT67xx (cartes ASUS, ASRock, MSI...)
+hardware_metrics_hwmon_modules: []

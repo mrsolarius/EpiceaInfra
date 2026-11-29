@@ -32,6 +32,10 @@
     - role: ../roles/zfs
       tags: [zfs, storage, base]
 
+    # Après zfs : le script de métriques lit les pools
+    - role: ../roles/hardware_metrics
+      tags: [hardware, monitoring, base]
+
     - role: ../roles/docker
       tags: [docker, base]
 
