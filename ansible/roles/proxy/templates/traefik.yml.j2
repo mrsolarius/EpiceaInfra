@@ -46,6 +46,11 @@ entryPoints:
 
   websecure:
     address: ":443"
+    # Depuis Traefik v3, readTimeout vaut 60s par défaut : toute requête dont le corps
+    # met plus d'une minute à arriver (gros upload vidéo Immich, etc.) est coupée → 502.
+    transport:
+      respondingTimeouts:
+        readTimeout: 3600s
     http:
       # Pas de "domains" ici : un wildcard *.domaine exige le challenge DNS-01, et avec
       # httpChallenge chaque routeur hériterait de ce wildcard impossible à obtenir.
