@@ -11,6 +11,13 @@ services:
     volumes:
       - ${IMMICH_UPLOAD_PATH}:/usr/src/app/upload
       - /etc/localtime:/etc/localtime:ro
+{% if immich_hwaccel_enabled | default(false) | bool %}
+    # Transcodage matériel Quick Sync (iGPU intégré au CPU)
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "{{ immich_render_gid }}"
+{% endif %}
     env_file: .env
     depends_on:
       immich-db:

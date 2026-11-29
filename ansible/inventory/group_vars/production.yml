@@ -16,6 +16,7 @@
 deploy_environment: production
 
 jellyfin_quicksync: true  # Transcodage matériel via l'iGPU du Xeon (HD P630)
+immich_quicksync: true    # Idem pour le transcodage vidéo d'Immich (iGPU partagé avec Jellyfin)
 proxy_enable_letsencrypt: true
 traefik_acme_email: "admin@{{ base_domain }}"  # À MODIFIER
 

@@ -1,4 +1,29 @@
 ---
+- name: Détecter Quick Sync (iGPU du CPU)
+  ansible.builtin.stat:
+    path: /dev/dri/renderD128
+  register: immich_render_node
+  when: immich_quicksync | default(false) | bool
+
+- name: Récupérer le groupe render
+  ansible.builtin.getent:
+    database: group
+    key: render
+    fail_key: false
+  when: immich_render_node.stat.exists | default(false)
+
+- name: Activer Quick Sync si disponible
+  ansible.builtin.set_fact:
+    immich_hwaccel_enabled: "{{ (immich_render_node.stat.exists | default(false)) and (ansible_facts.getent_group.render | default(none)) is not none }}"
+    immich_render_gid: "{{ (ansible_facts.getent_group.render | default(['', '']))[1] }}"
+
+- name: Signaler l'absence de Quick Sync
+  ansible.builtin.debug:
+    msg: "Quick Sync demandé mais /dev/dri/renderD128 absent : activer l'IGD dans le BIOS. Immich transcode en CPU."
+  when:
+    - immich_quicksync | default(false) | bool
+    - not immich_hwaccel_enabled | bool
+
 - name: Déployer Immich
   ansible.builtin.import_role:
     name: app_stack

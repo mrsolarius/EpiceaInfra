@@ -17,7 +17,7 @@ Boîtier de srv-main : Antec, ventirad be quiet! et ventilateurs Noctua. Les 8 d
 
 Carte mère de srv-backup : ASUS X99-A II (ATX, 8 slots RAM, sans sortie vidéo intégrée). Le i7-6800K n'a pas de GPU intégré.
 
-Pas de carte graphique : Jellyfin utilise Quick Sync, l'accélération vidéo intégrée au Xeon. Pas de hotswap : un disque se change serveur éteint.
+Pas de carte graphique : Jellyfin et Immich utilisent Quick Sync, l'accélération vidéo intégrée au Xeon. Pas de hotswap : un disque se change serveur éteint.
 
 ---
 
@@ -93,7 +93,7 @@ Chaque application délègue son déploiement au rôle partagé **`app_stack`** 
 2. génère les fichiers depuis les modèles du rôle de l'application ;
 3. lance `docker compose up` et attend la bonne santé des conteneurs (`wait: true`).
 
-Le rôle de l'application ne garde que ce qui lui est propre : détection de Quick Sync (Jellyfin), configuration `occ` (Nextcloud), dossier des uploads (Backpaking).
+Le rôle de l'application ne garde que ce qui lui est propre : détection de Quick Sync (Jellyfin, Immich), configuration `occ` (Nextcloud), dossier des uploads (Backpaking).
 
 Les applications avec une base de données ont leur propre PostgreSQL et un postgres-exporter, écrits une seule fois dans les macros `app_stack/templates/postgres.j2` (`pg.database`, `pg.exporter`).
 
