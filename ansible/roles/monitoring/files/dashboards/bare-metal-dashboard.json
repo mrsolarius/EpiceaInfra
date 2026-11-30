@@ -682,7 +682,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (device) (100 * rate(node_disk_io_time_seconds_total{instance=~\"$instance\"}[5m]))",
+          "expr": "max by (device) (100 * rate(node_disk_io_time_seconds_total{instance=~\"$instance\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[5m]))",
           "refId": "J",
           "legendFormat": "__auto",
           "range": false,
