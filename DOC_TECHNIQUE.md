@@ -81,7 +81,7 @@ Les chemins des services sont centralisés dans l'objet `storage` de `common.yml
 | `docker` | Docker CE (dépôt officiel), rotation des logs, réseaux `traefik-proxy` et `monitoring` |
 | `storage` | Arborescence des dossiers, copie quotidienne de `/opt/epicea` vers `tank/backups/epicea-configs` |
 | `proxy` | Traefik : HTTP redirigé vers HTTPS, Let's Encrypt (HTTP challenge), dashboard protégé par `traefik_auth`, accès Docker via un socket proxy en lecture seule |
-| `monitoring` | Prometheus, Alertmanager (Discord), Grafana (dashboards provisionnés), Loki + Promtail, cAdvisor, redis-exporter |
+| `monitoring` | Prometheus, Alertmanager (Discord), Grafana (dashboards provisionnés), Loki + Promtail (lit directement les fichiers de logs Docker, pas l'API), cAdvisor, redis-exporter |
 | `redis` | Redis partagé : AOF, `maxmemory 400mb`, `noeviction` (requis par la file de tâches d'Immich) |
 | `apps/*` | Nextcloud, Immich, Jellyfin, Seedbox (qBittorrent derrière ProtonVPN, mot de passe unique `seedbox_auth` via Traefik), Litopia, Backpaking, activés via `enabled_services` |
 | `app_stack` | Rôle partagé des applications : dossier, base PostgreSQL, fichiers générés, `docker compose up` |

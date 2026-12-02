@@ -223,14 +223,13 @@ services:
     command: -config.file=/etc/promtail/promtail-config.yml
     volumes:
       - ./promtail/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
+      - {{ storage.monitoring }}/promtail:/var/lib/promtail
+      # Logs lus directement sur disque (plus via l'API Docker)
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
     networks:
       - monitoring
-      - docker-socket
     depends_on:
       loki:
-        condition: service_healthy
-      docker-socket-proxy:
         condition: service_healthy
 
   docker-socket-proxy:

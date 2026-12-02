@@ -24,13 +24,15 @@
     - role: ../roles/hardware_metrics
       tags: [hardware, monitoring]
 
+# Tag sur la play + import_role (statique) : ses tâches héritent du tag backup
 - name: Autoriser la réplication sur srv-main
   hosts: production
   become: true
+  tags: [backup]
 
   tasks:
     - name: Configurer l'utilisateur de réplication
-      ansible.builtin.include_role:
+      ansible.builtin.import_role:
         name: ../roles/backup_server
         tasks_from: source.yml
 

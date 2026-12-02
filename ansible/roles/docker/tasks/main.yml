@@ -69,6 +69,9 @@
     state: directory
     mode: '0755'
 
+# "labels" recopie les labels Compose dans chaque ligne de log (champ attrs) :
+# Promtail lit les fichiers directement et en tire projet et service sans l'API
+# Docker. Ne s'applique qu'aux conteneurs créés après le changement.
 - name: Configurer Docker daemon (log rotation)
   ansible.builtin.copy:
     content: |
@@ -76,7 +79,8 @@
         "log-driver": "json-file",
         "log-opts": {
           "max-size": "{{ docker_daemon_log_max_size }}",
-          "max-file": "{{ docker_daemon_log_max_file }}"
+          "max-file": "{{ docker_daemon_log_max_file }}",
+          "labels": "com.docker.compose.project,com.docker.compose.service"
         }
       }
     dest: /etc/docker/daemon.json

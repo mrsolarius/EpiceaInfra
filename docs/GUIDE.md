@@ -76,6 +76,8 @@ redis    → Redis partagé
 apps/*   → Nextcloud, Immich, Jellyfin, Litopia, Backpaking
 ```
 
+Pour ne rejouer qu'une partie de ces rôles, ajouter `TAGS=` (ex. `make deploy TAGS=monitoring`) : la liste des tags est dans [TAGS.md](TAGS.md).
+
 Pour chaque application, le rôle fait toujours la même chose :
 1. crée le dossier `/opt/epicea/docker/<app>/` ;
 2. y génère le `.env` (mots de passe, chemins) et le `docker-compose.yml` à partir des templates `.j2` ;
@@ -342,6 +344,7 @@ Le seul piège : un service qui écrit ses données ailleurs, par exemple dans u
 | Tout tester sans risque | `make sim-all` |
 | Déployer srv-main | `make deploy` |
 | Déployer srv-backup | `make deploy-backup` |
+| Redéployer un seul rôle / service | `make deploy TAGS=immich`, `make deploy-backup TAGS=backup` (liste : [TAGS.md](TAGS.md)) |
 | Voir les conteneurs (sur srv-main) | `docker ps` |
 | Éditer les mots de passe (le fichier reste chiffré) | `make secrets` |
 | Lire les mots de passe | `make vault-view` |

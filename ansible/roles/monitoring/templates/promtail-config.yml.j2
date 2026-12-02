@@ -2,27 +2,45 @@ server:
   http_listen_port: 9080
   grpc_listen_port: 0
 
+# Persisté sur l'hôte : sans lui, chaque redémarrage relit et renvoie tout l'historique
 positions:
-  filename: /tmp/positions.yaml
+  filename: /var/lib/promtail/positions.yaml
 
 clients:
   - url: http://loki:3100/loki/api/v1/push
 
 scrape_configs:
+  # Lecture directe des fichiers json-file de Docker, sans passer par l'API.
+  # Via docker_sd_configs, Promtail coupait les flux de logs à chaque
+  # refresh_interval ; à chaque reconnexion, dockerd relisait les fichiers depuis
+  # le début (environ 2 cœurs consommés en permanence).
+  # Projet et service viennent du champ attrs, ajouté par l'option "labels" du
+  # démon Docker (rôle docker).
   - job_name: docker_logs
-    docker_sd_configs:
-      - host: http://docker-socket-proxy:2375
-        refresh_interval: 5s
-        filters:
-          - name: label
-            values: ["com.docker.compose.project"]
-    relabel_configs:
-      - source_labels: ['__meta_docker_container_name']
-        regex: '/(.*)'
-        target_label: 'container'
-      - source_labels: ['__meta_docker_container_log_stream']
-        target_label: 'logstream'
-      - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
-        target_label: 'compose_project'
-      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
-        target_label: 'compose_service'
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: docker
+          __path__: /var/lib/docker/containers/*/*-json.log
+    pipeline_stages:
+      - json:
+          expressions:
+            output: log
+            stream: stream
+            time: time
+            compose_project: 'attrs."com.docker.compose.project"'
+            compose_service: 'attrs."com.docker.compose.service"'
+      - labels:
+          logstream: stream
+          compose_project:
+          compose_service:
+          # Compose n'expose pas le nom du conteneur : le service en tient lieu
+          container: compose_service
+      - timestamp:
+          source: time
+          format: RFC3339Nano
+      - output:
+          source: output
+      # Le chemin contient l'ID du conteneur, qui change à chaque recréation
+      - labeldrop:
+          - filename

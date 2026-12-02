@@ -23,6 +23,7 @@
     - "{{ storage.monitoring }}/prometheus"
     - "{{ storage.monitoring }}/grafana"
     - "{{ storage.monitoring }}/loki"
+    - "{{ storage.monitoring }}/promtail"
 
 - name: Déployer configuration Prometheus
   ansible.builtin.template:

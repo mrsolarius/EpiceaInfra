@@ -47,6 +47,7 @@ help:
 	@echo "  make seedbox-pass       # Changer le mot de passe unique de la seedbox"
 	@echo "  make deploy             # Déployer srv-main"
 	@echo "  make deploy-backup      # Déployer srv-backup + réplication ZFS"
+	@echo "    TAGS=monitoring,proxy # Limiter deploy / deploy-backup à certains tags (docs/TAGS.md)"
 	@echo ""
 	@echo "Qualité :"
 	@echo "  make validate           # Vérifier la syntaxe des playbooks"
@@ -180,11 +181,13 @@ deploy:
 		ansible/playbooks/site.yml
 
 # LIMIT=backup : srv-backup seul (srv-main pas encore installé, ex. pendant la migration)
+# TAGS=monitoring (ou tout autre tag de backup.yml) limite le déploiement à certains rôles.
 deploy-backup:
 	$(ANSIBLE_PLAYBOOK) \
 		-i $(ANSIBLE_INVENTORY) \
 		$(if $(ZFS_CREATE),-e zfs_allow_pool_creation=true) \
 		$(if $(LIMIT),--limit $(LIMIT)) \
+		$(if $(TAGS),--tags $(TAGS)) \
 		ansible/playbooks/backup.yml
 
 # ========================================
