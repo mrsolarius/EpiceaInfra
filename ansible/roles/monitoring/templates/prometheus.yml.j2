@@ -75,6 +75,8 @@ scrape_configs:
   # cAdvisor (Docker metrics)
   # ========================================
   - job_name: 'cadvisor'
+    scrape_interval: 30s
+    scrape_timeout: 25s  # cAdvisor répond lentement quand l'hôte est chargé
     static_configs:
       - targets: ['cadvisor:8080']
         labels:
