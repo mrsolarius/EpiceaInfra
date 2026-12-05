@@ -7,7 +7,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.5'
+          cpus: '1.0'
           memory: 512M
         reservations:
           cpus: '0.1'
@@ -18,11 +18,15 @@ services:
     networks:
       - default
       - proxy
+    # Chaque healthcheck consomme le quota CPU du conteneur et peut mettre Redis
+    # en pause (~50 ms) : intervalle long, sauf au démarrage.
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
-      retries: 5
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
 
 networks:
   default:
