@@ -58,7 +58,7 @@ docker_versions:
     mysql: "8.4"  # même version majeure que l'ancien serveur de jeu
   # Images privées GHCR : non suivies (Renovate aurait besoin d'un token read:packages)
   litopia:
-    frontend: "v1.1.0"
+    frontend: "v1.2.0"
     backend: "v1.1.0"
   backpaking:
     frontend: "v1.1.4"
