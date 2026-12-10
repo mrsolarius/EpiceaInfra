@@ -1,0 +1,36 @@
+{% set dim = litopia_maps_dimensions[item.1] %}
+# Généré par Ansible (roles/apps/litopia_maps) - le nom du fichier est l'identifiant de la carte
+world: "/app/worlds/{{ item.0.id }}"
+dimension: "{{ dim.key }}"
+name: "{{ item.0.name }} - {{ dim.label }}"
+sorting: {{ litopia_maps_index }}
+start-pos: { x: 0, z: 0 }
+sky-color: "{{ dim.sky_color }}"
+void-color: "{{ dim.void_color }}"
+sky-light: 1
+ambient-light: {{ dim.ambient_light }}
+remove-caves-below-y: {{ dim.remove_caves_below_y }}
+cave-detection-ocean-floor: -5
+cave-detection-uses-block-light: false
+min-inhabited-time: 0
+render-mask: [
+  {
+  }
+{% if dim.mask_roof %}
+  {
+    subtract: true
+    min-y: 90
+    max-y: 127
+  }
+{% endif %}
+]
+render-edges: true
+edge-light-strength: 8
+enable-perspective-view: true
+enable-flat-view: true
+enable-free-flight-view: true
+enable-hires: true
+storage: "file"
+ignore-missing-light-data: {{ item.0.ignore_missing_light | default(false) | bool | lower }}
+marker-sets: {
+}

@@ -46,6 +46,7 @@ enabled_services:
   - nextcloud
   - monitoring
   - litopia
+  - litopia_maps
   - backpaking
   - amp
 
@@ -53,6 +54,20 @@ enabled_services:
 amp_web_routes:
   - {name: amp, domain: "dashboard.{{ litopia_domain }}", port: 8080}
   - {name: bluemap, domain: "bluemap.{{ litopia_domain }}", port: 8100}
+
+# Cartes des mondes archivés : publiées sous /archive du domaine de la carte live ci-dessus
+litopia_maps_domain: "bluemap.{{ litopia_domain }}"
+litopia_maps_base_path: "/archive"
+litopia_maps_cors_origins:
+  - "https://{{ litopia_domain }}"
+  - "http://localhost:4321"  # POC de la timeline lancé en local
+# Rendu : 30 Go pour le conteneur, dont 24 Go de mémoire Java (srv-main a 64 Go)
+litopia_maps_render_heap: "24G"
+litopia_maps_render_memory: "30G"
+# Les 8 threads du Xeon : le rendu reste en priorité basse (litopia_maps_render_cpu_shares)
+# et cède le processeur aux serveurs de jeu et aux autres services dès qu'ils en demandent
+litopia_maps_render_threads: 8
+litopia_maps_render_cpus: "8.0"
 
 # ========================================
 # ZFS
@@ -117,6 +132,15 @@ zfs_datasets:
   - name: "tank/backups"
     properties: {recordsize: "1M"}
   - name: "tank/apps"  # Fichiers déposés dans les applications (uploads Backpaking)
+  # Mondes Minecraft archivés de Litopia, déposés par scripts/litopia-maps/push-worlds.sh
+  - name: "tank/litopia-worlds"
+    properties: {recordsize: "1M"}
+    owner: "{{ common_system_user }}"
+    group: "{{ common_system_group }}"
+  # Tuiles BlueMap : des millions de petits fichiers, recordsize par défaut
+  - name: "tank/litopia-maps"
+    owner: "{{ common_system_user }}"
+    group: "{{ common_system_group }}"
 
   # --- SSD bases de données (ssd_tank) ---
   # recordsize 16K : adapté aux pages PostgreSQL (8K) sans trop d'amplification

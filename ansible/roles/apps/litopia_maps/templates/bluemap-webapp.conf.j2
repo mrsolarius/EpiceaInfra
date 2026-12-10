@@ -1,0 +1,21 @@
+# Généré par Ansible (roles/apps/litopia_maps)
+# L'interface web de BlueMap n'est générée que si litopia_maps_webapp est activé :
+# les tuiles sont servies par nginx comme une API, sans elle
+enabled: {{ litopia_maps_webapp | bool | lower }}
+webroot: "web"
+update-settings-file: true
+use-cookies: true
+default-to-flat-view: false
+min-zoom-distance: 5
+max-zoom-distance: 100000
+resolution-default: 1
+hires-slider-max: 500
+hires-slider-default: 100
+hires-slider-min: 0
+lowres-slider-max: 7000
+lowres-slider-default: 2000
+lowres-slider-min: 500
+scripts: [
+]
+styles: [
+]

@@ -83,7 +83,7 @@ Les chemins des services sont centralisés dans l'objet `storage` de `common.yml
 | `proxy` | Traefik : HTTP redirigé vers HTTPS, Let's Encrypt (HTTP challenge), dashboard protégé par `traefik_auth`, accès Docker via un socket proxy en lecture seule |
 | `monitoring` | Prometheus, Alertmanager (Discord), Grafana (dashboards provisionnés), Loki + Promtail (lit directement les fichiers de logs Docker, pas l'API), cAdvisor, redis-exporter |
 | `redis` | Redis partagé : AOF, `maxmemory 400mb`, `noeviction` (requis par la file de tâches d'Immich) |
-| `apps/*` | Nextcloud, Immich, Jellyfin, Seedbox (qBittorrent derrière ProtonVPN, mot de passe unique `seedbox_auth` via Traefik), Litopia, Backpaking, activés via `enabled_services` |
+| `apps/*` | Nextcloud, Immich, Jellyfin, Seedbox (qBittorrent derrière ProtonVPN, mot de passe unique `seedbox_auth` via Traefik), Litopia, Litopia Maps (détail plus bas), Backpaking, activés via `enabled_services` |
 | `app_stack` | Rôle partagé des applications : dossier, base PostgreSQL, fichiers générés, `docker compose up` |
 | `amp` | Serveurs de jeu AMP (CubeCoders), installés en natif (non dockerisable) : dépôt CubeCoders, Java Temurin, services systemd, `/home/amp` sur `ssd_tank/amp`. MySQL des plugins dans Docker (`127.0.0.1:3306`). Panneau et Bluemap publiés par Traefik (`amp_web_routes`). AMP ouvre lui-même les ports de jeu dans UFW. |
 | `backup_server` | srv-backup : socle système, réplication syncoid en mode pull (`tasks/source.yml` s'exécute sur srv-main) |
@@ -96,6 +96,19 @@ Chaque application délègue son déploiement au rôle partagé **`app_stack`** 
 Le rôle de l'application ne garde que ce qui lui est propre : détection de Quick Sync (Jellyfin, Immich), configuration `occ` (Nextcloud), dossier des uploads (Backpaking).
 
 Les applications avec une base de données ont leur propre PostgreSQL et un postgres-exporter, écrits une seule fois dans les macros `app_stack/templates/postgres.j2` (`pg.database`, `pg.exporter`).
+
+### `apps/litopia_maps` en détail
+
+Cartes [BlueMap](https://bluemap.bluecolored.de/) des mondes archivés de Litopia, servies comme une API en lecture seule, sans l'interface web de BlueMap.
+
+- **Saisons :** chaque saison a un identifiant normé, `litopia-s<N>` ou `litopia-crea-<AAAA>-<AAAA>`, listé dans `litopia_maps_seasons` (defaults du rôle). Tout s'en déduit : le monde est dans `tank/litopia-worlds/<saison>` (déposé depuis le PC par `scripts/litopia-maps/push-worlds.sh`), et il y a une carte par dimension, nommée `<saison>_<dimension>` avec des `_` (`litopia_s7_overworld`), BlueMap n'acceptant pas les `-`.
+- **Rendu :** `make maps-render` (ou `MAPS=litopia-s7`) démarre `litopia-maps-render.service`, qui lance BlueMap CLI dans un conteneur, une carte après l'autre.
+  - Il est bridé (`litopia_maps_render_*` : 4 threads, faible priorité CPU) pour laisser la place aux serveurs de jeu.
+  - BlueMap ne rend que ce qui manque : un rendu interrompu (arrêt, redémarrage) reprend en relançant la commande.
+  - Un message Discord annonce la fin. Suivi : `journalctl -fu litopia-maps-render`.
+- **Tuiles :** `tank/litopia-maps/web/maps/<carte>/`. Elles sont sauvegardées comme le reste de `tank`, bien qu'on puisse les recalculer (en plusieurs jours pour la saison 6).
+- **Publication :** nginx (`litopia-maps`) derrière Traefik, sous `https://bluemap.litopia.fr/archive/`. Le reste du domaine reste à la carte live d'AMP. `/archive/index.json` liste les cartes ; les sites autorisés à les lire depuis un navigateur sont dans `litopia_maps_cors_origins`.
+- **Version de BlueMap :** fixée à la main dans `versions.yml`. Une autre version peut obliger à tout rendre à nouveau.
 
 ### `zfs` en détail
 

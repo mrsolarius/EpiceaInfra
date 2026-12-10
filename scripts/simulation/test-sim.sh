@@ -29,7 +29,7 @@ check "Nextcloud data appartient à www-data" $MAIN 'test "$(stat -c %u /mnt/tan
 
 echo "=== 2. Conteneurs (srv-main) ==="
 check "Tous les conteneurs attendus tournent" $MAIN \
-  'for c in traefik prometheus grafana alertmanager loki nextcloud nextcloud-db immich-server immich-db immich-machine-learning redis jellyfin litopia-db litopia-back litopia-front backpaking-db backpaking-back backpaking-front; do docker ps --filter "name=^${c}$" --filter status=running -q | grep -q . || { echo "absent: $c"; exit 1; }; done'
+  'for c in traefik prometheus grafana alertmanager loki nextcloud nextcloud-db immich-server immich-db immich-machine-learning redis jellyfin litopia-db litopia-back litopia-front litopia-maps backpaking-db backpaking-back backpaking-front; do docker ps --filter "name=^${c}$" --filter status=running -q | grep -q . || { echo "absent: $c"; exit 1; }; done'
 check "Aucun conteneur unhealthy ou en redémarrage" $MAIN \
   'test -z "$(docker ps -a --format "{{.Names}} {{.Status}}" | grep -E "unhealthy|Restarting|Exited")"'
 check "Bases PostgreSQL sur ssd_tank (ZFS)" $MAIN \
@@ -46,6 +46,12 @@ for site in photos.epicea-sim.local cloud.epicea-sim.local jellyfin.epicea-sim.l
   check "https://$site répond" $MAIN \
     "code=\$(curl -sk -o /dev/null -w '%{http_code}' --max-time 20 --resolve $site:443:127.0.0.1 https://$site/); echo \$code; [[ \$code =~ ^(200|301|302|303|307|308)$ ]]"
 done
+
+# Sous /archive du domaine de la carte live d'AMP : la route la plus précise doit l'emporter
+check "Cartes archivées de Litopia : liste servie sous /archive" $MAIN \
+  "curl -sk --max-time 20 --resolve bluemap.litopia-sim.local:443:127.0.0.1 https://bluemap.litopia-sim.local/archive/index.json | jq -e '.maps | length > 0'"
+check "Cartes archivées de Litopia : une tuile absente renvoie 204" $MAIN \
+  "code=\$(curl -sk -o /dev/null -w '%{http_code}' --max-time 20 --resolve bluemap.litopia-sim.local:443:127.0.0.1 https://bluemap.litopia-sim.local/archive/maps/litopia_s7_overworld/tiles/1/x9/9/9/9/z0.png); echo \$code; [[ \$code == 204 ]]"
 
 echo "=== 4. Monitoring ==="
 check "Toutes les cibles Prometheus sont UP" $MAIN \

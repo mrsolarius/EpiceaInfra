@@ -56,6 +56,8 @@ storage:
     backups: "{{ drive_bulk_path }}/backups"
     configs_backup: "{{ drive_bulk_path }}/backups/epicea-configs"
     backpaking_uploads: "{{ drive_bulk_path }}/apps/backpaking-uploads"
+    litopia_worlds: "{{ drive_bulk_path }}/litopia-worlds"  # mondes Minecraft archivés
+    litopia_maps: "{{ drive_bulk_path }}/litopia-maps"      # tuiles BlueMap rendues depuis ces mondes
 
 # ====================================================
 # 3. PERMISSIONS (PUID/PGID)

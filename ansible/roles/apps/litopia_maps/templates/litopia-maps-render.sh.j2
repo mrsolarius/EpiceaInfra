@@ -1,0 +1,89 @@
+#!/bin/bash
+# ========================================
+# Rendu BlueMap des mondes archivés de Litopia - Géré par Ansible
+# ========================================
+# Usage : litopia-maps-render [carte...]   (sans argument : la file d'attente render-queue)
+# Lancé par litopia-maps-render.service (make maps-render). Rend une carte après l'autre.
+# BlueMap ne refait que ce qui manque : un rendu interrompu reprend là où il s'est arrêté.
+set -u
+
+DIR='{{ litopia_maps_dir }}'
+WORLDS='{{ storage.media.litopia_worlds }}'
+WEBHOOK='{{ discord_webhook_url | default('') }}'
+cd "$DIR" || exit 1
+
+# Lignes « <carte> <saison> » de la file d'attente : le monde est dans $WORLDS/<saison>
+declare -A world_of=()
+queue=()
+while read -r id path _; do
+  [[ -z "$id" || "$id" == \#* ]] && continue
+  world_of[$id]=$path
+  queue+=("$id")
+done < render-queue
+(( $# )) && queue=("$@")
+
+bluemap() {
+  # -T : pas de terminal sous systemd
+  docker compose --profile render run --rm -T --name litopia-maps-render litopia-maps-render "$@"
+}
+
+start=$(date +%s)
+done_maps=()
+skipped=()
+failed=()
+n_done=0
+n_skipped=0
+n_failed=0
+for id in "${queue[@]}"; do
+  path=${world_of[$id]:-}
+  if [[ -z "$path" ]]; then
+    echo "=== $id : carte inconnue, ignorée"
+    failed+=("$id")
+    n_failed=$((n_failed + 1))
+    continue
+  fi
+  if [[ ! -f "$WORLDS/$path/level.dat" ]]; then
+    echo "=== $id : monde absent ($WORLDS/$path), ignoré"
+    skipped+=("$id")
+    n_skipped=$((n_skipped + 1))
+    continue
+  fi
+  echo "=== $(date '+%F %T') $id : rendu"
+  if bluemap -r -m "$id"; then
+    done_maps+=("$id")
+    n_done=$((n_done + 1))
+  else
+    echo "=== $id : échec (code $?)"
+    failed+=("$id")
+    n_failed=$((n_failed + 1))
+  fi
+done
+
+{% if litopia_maps_webapp | bool %}
+# Un rendu limité à une carte réécrit la liste des cartes de l'interface web : la régénérer en entier
+bluemap -s || true
+
+{% endif %}
+minutes=$(( ($(date +%s) - start) / 60 ))
+summary="Rendues : $n_done (${done_maps[*]:-aucune})"
+(( n_skipped )) && summary+=$'\n'"Mondes absents : ${skipped[*]}"
+(( n_failed )) && summary+=$'\n'"Échecs : ${failed[*]}"
+summary+=$'\n'"Durée : ${minutes} min"
+echo "=== Terminé"
+echo "$summary"
+
+if [[ -n "$WEBHOOK" ]]; then
+  if (( n_failed )); then
+    title="⚠️ Cartes Litopia : rendu terminé avec des échecs"
+    color=15105570
+  else
+    title="🗺️ Cartes Litopia : rendu terminé"
+    color=3066993
+  fi
+  payload=$(jq -n --arg t "$title" --arg d "$summary" --argjson c "$color" \
+    '{embeds: [{title: $t, description: $d, color: $c}]}')
+  curl -s -o /dev/null -H "Content-Type: application/json" -d "$payload" "$WEBHOOK" \
+    || echo "Notification Discord non envoyée" >&2
+fi
+
+(( n_failed == 0 ))

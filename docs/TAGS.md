@@ -39,6 +39,7 @@ Sans `TAGS`, tout le playbook est joué. Les mêmes `TAGS=` marchent sur le banc
 | `jellyfin` | apps/jellyfin | Jellyfin |
 | `seedbox` | apps/seedbox | Seedbox |
 | `litopia` | apps/litopia | Litopia |
+| `litopia_maps` | apps/litopia_maps | Cartes BlueMap des mondes archivés de Litopia (serveur de tuiles ; le rendu se lance avec `make maps-render`) |
 | `backpaking` | apps/backpaking | Backpaking |
 | `amp` | amp | Serveurs de jeu AMP (natif, hors Docker) |
 

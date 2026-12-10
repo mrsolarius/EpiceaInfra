@@ -1,0 +1,112 @@
+---
+# ========================================
+# Role: apps/litopia_maps
+# Description: Cartes BlueMap des mondes archivés de Litopia
+# ========================================
+# Deux parties :
+#   - litopia-maps        : nginx qui sert les tuiles déjà rendues (API en lecture seule) ;
+#   - litopia-maps-render : BlueMap CLI, lancé à la demande (make maps-render), qui rend
+#                           les mondes de storage.media.litopia_worlds en tuiles.
+
+# ----------------------------------------
+# Saisons archivées
+# ----------------------------------------
+# L'identifiant d'une saison est sa seule clé. Il est normé :
+#   litopia-s<N>               une saison survie        (litopia-s7)
+#   litopia-crea-<AAAA>-<AAAA> un monde créatif         (litopia-crea-2019-2021)
+# Tout le reste s'en déduit :
+#   monde sur le serveur   {{ storage.media.litopia_worlds }}/<id>   (dossier qui contient level.dat)
+#   carte BlueMap          <id>_<dimension>, les - devenant des _    (litopia_s7_overworld) :
+#                          BlueMap n'accepte que lettres, chiffres et _ dans ses identifiants
+#   rendu                  make maps-render MAPS=<id>
+#
+# Champs :
+#   id          : identifiant normé de la saison
+#   name        : nom affiché
+#   dimensions  : parmi overworld, nether, end (réglages dans vars/main.yml)
+#   enabled     : false pour ne générer ni configuration ni entrée dans l'index (défaut : true)
+#   ignore_missing_light : true pour un monde converti depuis une vieille version, dont les
+#                 chunks n'ont plus de lumière calculée (BlueMap les ignore sinon)
+litopia_maps_seasons:
+  - id: litopia-s2
+    name: "Litopia Saison 2"
+    dimensions: [overworld, nether, end]
+    # Monde 1.12 converti en 1.13 : rendu presque vide sans cette option
+    ignore_missing_light: true
+
+  # Monde resté en 1.12 : BlueMap n'en tire rien tant qu'il n'est pas converti (--forceUpgrade)
+  - id: litopia-scorona
+    name: "Litopia Saison Corona"
+    dimensions: [overworld, nether, end]
+    enabled: false
+
+  - id: litopia-s3
+    name: "Litopia Saison 3"
+    dimensions: [overworld, nether, end]
+
+  - id: litopia-s4
+    name: "Litopia Saison 4"
+    dimensions: [overworld, nether, end]
+
+  # Monde moddé (Aether, Voidz) : les blocs des mods ne sont pas rendus sans leurs jars
+  - id: litopia-s5
+    name: "Litopia Saison 5"
+    dimensions: [overworld, nether, end]
+
+  - id: litopia-s6
+    name: "Litopia Saison 6"
+    dimensions: [overworld, nether, end]
+
+  - id: litopia-s7
+    name: "Litopia Saison 7"
+    dimensions: [overworld, nether, end]
+
+  - id: litopia-s8
+    name: "Litopia Saison 8"
+    dimensions: [overworld, nether, end]
+
+  - id: litopia-crea-2019-2021
+    name: "Litopia Créatif 2019-2021"
+    dimensions: [overworld]
+
+  - id: litopia-crea-2021-2023
+    name: "Litopia Créatif 2021-2023"
+    dimensions: [overworld, nether, end]
+
+  - id: litopia-crea-2023-2026
+    name: "Litopia Créatif 2023-2026"
+    dimensions: [overworld, nether, end]
+
+# ----------------------------------------
+# Serveur de tuiles (nginx)
+# ----------------------------------------
+# Domaine et chemin sous lequel les tuiles sont publiées. Avec un chemin (ex. "/archive"), le reste
+# du domaine reste libre pour un autre service (la carte live d'AMP sur bluemap.<domaine>).
+litopia_maps_domain: "bluemap.{{ litopia_domain }}"
+litopia_maps_base_path: ""
+# Sites autorisés à lire les tuiles depuis un navigateur (en-tête CORS)
+litopia_maps_cors_origins:
+  - "https://{{ service_domains.litopia }}"
+# Durée de cache des tuiles côté navigateur (syntaxe nginx « expires »)
+litopia_maps_cache: "1d"
+# true : BlueMap génère aussi sa propre interface web, servie à la racine du chemin publié
+litopia_maps_webapp: false
+
+# ----------------------------------------
+# Rendu (BlueMap CLI)
+# ----------------------------------------
+# BlueMap télécharge le client Minecraft pour ses textures : cela vaut acceptation de l'EULA de Mojang
+litopia_maps_accept_download: true
+# Le Xeon a 4 cœurs / 8 threads, partagés avec les serveurs de jeu et les autres services
+litopia_maps_render_threads: 4
+litopia_maps_render_cpus: "4.0"
+# Priorité CPU face aux autres conteneurs (1024 par défaut) : le rendu cède la place
+litopia_maps_render_cpu_shares: 128
+litopia_maps_render_heap: "8G"
+litopia_maps_render_memory: "12G"
+
+# Lancer le rendu à la fin du déploiement (make maps-render le passe à true)
+litopia_maps_render_start: false
+# Limiter le rendu à certaines saisons ou cartes, séparées par des virgules (make maps-render MAPS=...).
+# Exemples : "litopia-s7" (toutes ses dimensions), "litopia_s7_overworld,litopia-s8". Vide : tout.
+litopia_maps_render_only: ""

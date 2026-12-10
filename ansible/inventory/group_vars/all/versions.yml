@@ -63,3 +63,9 @@ docker_versions:
   backpaking:
     frontend: "v1.1.4"
     backend: "v2.1.4"
+  litopia_maps:
+    # renovate: datasource=docker depName=nginx
+    nginx: "1.29-alpine"
+    # Non suivi : une autre version de BlueMap peut changer le format des tuiles et obliger
+    # à tout rendre à nouveau (des jours de calcul). À monter à la main, en connaissance de cause.
+    bluemap: "v5.18"

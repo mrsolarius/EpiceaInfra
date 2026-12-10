@@ -1,4 +1,4 @@
-.PHONY: help init secrets vault-encrypt vault-decrypt vault-view traefik-pass seedbox-pass sim-up sim-host sim-deploy sim-deploy-backup sim-test sim-test-restore sim-all sim-status sim-down deploy deploy-backup validate lint
+.PHONY: help init secrets vault-encrypt vault-decrypt vault-view traefik-pass seedbox-pass sim-up sim-host sim-deploy sim-deploy-backup sim-test sim-test-restore sim-all sim-status sim-down deploy deploy-backup maps-render validate lint
 
 # ========================================
 # Makefile Epicea Infrastructure
@@ -48,6 +48,7 @@ help:
 	@echo "  make deploy             # Déployer srv-main"
 	@echo "  make deploy-backup      # Déployer srv-backup + réplication ZFS"
 	@echo "    TAGS=monitoring,proxy # Limiter deploy / deploy-backup à certains tags (docs/TAGS.md)"
+	@echo "  make maps-render        # Rendre les cartes des mondes archivés de Litopia (MAPS=litopia-s7 pour une seule saison)"
 	@echo ""
 	@echo "Qualité :"
 	@echo "  make validate           # Vérifier la syntaxe des playbooks"
@@ -178,6 +179,18 @@ deploy:
 		$(VAULT_ARGS) \
 		$(if $(ZFS_CREATE),-e zfs_allow_pool_creation=true) \
 		$(if $(TAGS),--tags $(TAGS)) \
+		ansible/playbooks/site.yml
+
+# Lance le rendu BlueMap des mondes archivés de Litopia, en tâche de fond sur srv-main.
+# MAPS=litopia-s7 (une saison) ou MAPS=litopia_s7_overworld,litopia-s8 (cartes ou saisons) ; sans MAPS : tout.
+# Suivi : journalctl -fu litopia-maps-render sur srv-main, ou les logs du conteneur dans Grafana.
+maps-render:
+	$(ANSIBLE_PLAYBOOK) \
+		-i $(ANSIBLE_INVENTORY) \
+		$(VAULT_ARGS) \
+		--tags litopia_maps \
+		-e litopia_maps_render_start=true \
+		$(if $(MAPS),-e litopia_maps_render_only=$(MAPS)) \
 		ansible/playbooks/site.yml
 
 # LIMIT=backup : srv-backup seul (srv-main pas encore installé, ex. pendant la migration)

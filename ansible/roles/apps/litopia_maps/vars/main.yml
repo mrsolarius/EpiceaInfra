@@ -1,0 +1,34 @@
+---
+# Dossier de la stack et arborescence BlueMap (config sur le NVMe, tuiles sur tank)
+litopia_maps_dir: "{{ storage.ansible.compose }}/litopia-maps"
+litopia_maps_config_dir: "{{ litopia_maps_dir }}/bluemap"
+litopia_maps_web_dir: "{{ storage.media.litopia_maps }}/web"
+litopia_maps_data_dir: "{{ storage.media.litopia_maps }}/data"
+
+# Réglages par dimension : valeurs des configurations générées par BlueMap 5.18
+#   mask_roof : ne rend pas les blocs de y=90 à y=127 (plafond de bedrock du Nether)
+litopia_maps_dimensions:
+  overworld:
+    key: "minecraft:overworld"
+    label: "Surface"
+    sky_color: "#7dabff"
+    void_color: "#000000"
+    ambient_light: 0.1
+    remove_caves_below_y: 55
+    mask_roof: false
+  nether:
+    key: "minecraft:the_nether"
+    label: "Nether"
+    sky_color: "#290000"
+    void_color: "#150000"
+    ambient_light: 0.6
+    remove_caves_below_y: -10000
+    mask_roof: true
+  end:
+    key: "minecraft:the_end"
+    label: "End"
+    sky_color: "#080010"
+    void_color: "#080010"
+    ambient_light: 0.6
+    remove_caves_below_y: -10000
+    mask_roof: false

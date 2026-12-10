@@ -1,0 +1,11 @@
+{% set only = (litopia_maps_render_only | default('', true) | string).split(',') | map('trim') | reject('equalto', '') | list %}
+# File d'attente du rendu - Générée par Ansible, lue par /usr/local/sbin/litopia-maps-render
+# Une carte par ligne : <carte> <saison, qui est aussi le dossier du monde sous {{ storage.media.litopia_worlds }}>
+{% for season in litopia_maps_seasons if season.enabled | default(true) | bool %}
+{% for dimension in season.dimensions %}
+{% set id = (season.id | replace('-', '_')) ~ '_' ~ dimension %}
+{% if only | length == 0 or season.id in only or id in only %}
+{{ id }} {{ season.id }}
+{% endif %}
+{% endfor %}
+{% endfor %}

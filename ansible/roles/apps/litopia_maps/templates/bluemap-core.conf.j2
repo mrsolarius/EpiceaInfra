@@ -1,0 +1,11 @@
+# Généré par Ansible (roles/apps/litopia_maps)
+# Chemins relatifs à /app, le dossier de travail du conteneur de rendu
+accept-download: {{ litopia_maps_accept_download | bool | lower }}
+data: "data"
+render-thread-count: {{ litopia_maps_render_threads }}
+scan-for-mod-resources: true
+metrics: false
+log: {
+  file: "data/logs/debug.log"
+  append: false
+}

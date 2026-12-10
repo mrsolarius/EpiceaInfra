@@ -1,0 +1,73 @@
+services:
+  # Serveur de tuiles : ne lit que les tuiles déjà rendues
+  litopia-maps:
+    image: docker.io/library/nginx:{{ docker_versions.litopia_maps.nginx }}
+    container_name: litopia-maps
+    restart: {{ docker_restart_policy }}
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 256M
+        reservations:
+          cpus: '0.10'
+          memory: 32M
+    volumes:
+      # Dossiers et non fichiers : un fichier régénéré par Ansible change d'inode,
+      # et le conteneur garderait l'ancien
+      - ./nginx:/etc/nginx/conf.d:ro
+      - ./api:/srv/api:ro
+      - {{ litopia_maps_web_dir }}:/srv/maps:ro
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network={{ docker_proxy_network_name }}"
+{% if litopia_maps_base_path | length > 0 %}
+      # Seul {{ litopia_maps_base_path }} est pris sur ce domaine : la priorité passe devant la route du domaine entier
+      - "traefik.http.routers.litopia-maps-https.rule=Host(`{{ litopia_maps_domain }}`) && (Path(`{{ litopia_maps_base_path }}`) || PathPrefix(`{{ litopia_maps_base_path }}/`))"
+      - "traefik.http.routers.litopia-maps-https.priority=1000"
+      - "traefik.http.middlewares.litopia-maps-strip.stripprefix.prefixes={{ litopia_maps_base_path }}"
+      - "traefik.http.routers.litopia-maps-https.middlewares=litopia-maps-strip"
+{% else %}
+      - "traefik.http.routers.litopia-maps-https.rule=Host(`{{ litopia_maps_domain }}`)"
+{% endif %}
+      - "traefik.http.routers.litopia-maps-https.entrypoints=websecure"
+      - "traefik.http.routers.litopia-maps-https.service=litopia-maps"
+      - "traefik.http.routers.litopia-maps-https.tls=true"
+      - "traefik.http.routers.litopia-maps-https.tls.certresolver={{ 'letsencrypt' if proxy_enable_letsencrypt else '' }}"
+      - "traefik.http.services.litopia-maps.loadbalancer.server.port=80"
+
+  # Rendu BlueMap : jamais démarré par « docker compose up » (profil render).
+  # Lancé carte par carte par /usr/local/sbin/litopia-maps-render (make maps-render).
+  litopia-maps-render:
+    image: ghcr.io/bluemap-minecraft/bluemap:{{ docker_versions.litopia_maps.bluemap }}
+    profiles:
+      - render
+    user: "{{ common_system_user }}:{{ common_system_group }}"
+    working_dir: /app
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx{{ litopia_maps_render_heap }}"
+    # Le rendu passe après les serveurs de jeu et les autres services
+    cpu_shares: {{ litopia_maps_render_cpu_shares }}
+    deploy:
+      resources:
+        limits:
+          cpus: '{{ litopia_maps_render_cpus }}'
+          memory: {{ litopia_maps_render_memory }}
+    volumes:
+      - ./bluemap:/app/config
+      - {{ litopia_maps_data_dir }}:/app/data
+      - {{ litopia_maps_web_dir }}:/app/web
+      - {{ storage.media.litopia_worlds }}:/app/worlds:ro
+
+networks:
+  proxy:
+    name: {{ docker_proxy_network_name }}
+    external: true

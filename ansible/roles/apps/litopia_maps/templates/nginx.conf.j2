@@ -1,0 +1,72 @@
+# ========================================
+# Serveur de tuiles BlueMap - Généré par Ansible
+# ========================================
+# Adapté de la configuration nginx de la documentation BlueMap (stockage « file »).
+# Traefik retire le préfixe « {{ litopia_maps_base_path }} » avant de transmettre la requête.
+#   /index.json                        cartes disponibles (généré par Ansible), aussi servi sur /
+#   /maps/<carte>/settings.json        réglages de la carte (tailles de tuile, niveaux de zoom)
+#   /maps/<carte>/tiles/0/...prbm      géométrie 3D
+#   /maps/<carte>/tiles/<1-3>/...png   vue de dessus, par niveau de zoom
+
+# CORS : l'origine de la requête n'est renvoyée que si elle est dans litopia_maps_cors_origins
+map $http_origin $cors_origin {
+    default "";
+{% for origin in litopia_maps_cors_origins %}
+    "{{ origin }}" $http_origin;
+{% endfor %}
+}
+
+server {
+    listen 80;
+    server_name _;
+    root /srv/maps;
+    server_tokens off;
+    # Une page de carte demande des centaines de tuiles : Traefik journalise déjà les accès
+    access_log off;
+
+    # Hérités par tous les blocs ci-dessous : aucun ne déclare son propre add_header.
+    # Un en-tête dont la valeur est vide n'est pas envoyé.
+    add_header Access-Control-Allow-Origin $cors_origin always;
+    add_header Vary "Origin" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    location = /healthz {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location = /index.json {
+        alias /srv/api/index.json;
+        expires 5m;
+    }
+
+{% if not litopia_maps_webapp | bool %}
+    # Pas d'interface web : la racine donne la liste des cartes
+    location = / {
+        rewrite ^ /index.json last;
+    }
+
+{% endif %}
+    location /maps/ {
+        # BlueMap enregistre ses fichiers en .gz : nginx les envoie tels quels,
+        # avec l'en-tête « Content-Encoding: gzip »
+        gzip_static always;
+        expires {{ litopia_maps_cache }};
+
+        # État interne du rendu
+        location ~* ^/maps/[^/]+/rstate/ {
+            return 404;
+        }
+
+        # Une tuile absente est une zone vide de la carte, pas une erreur
+        location ~* ^/maps/[^/]+/tiles/ {
+            error_page 404 = @empty;
+        }
+    }
+
+    # Jamais mis en cache : la tuile peut apparaître au prochain rendu
+    location @empty {
+        expires -1;
+        return 204;
+    }
+}

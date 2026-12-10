@@ -1,0 +1,26 @@
+{% set base = litopia_maps_base_path ~ '/maps/' %}
+{% set maps = [] %}
+{% for season in litopia_maps_seasons if season.enabled | default(true) | bool %}
+{% for dimension in season.dimensions %}
+{% set id = (season.id | replace('-', '_')) ~ '_' ~ dimension %}
+{% set _ = maps.append({
+  'id': id,
+  'season': season.id,
+  'seasonName': season.name,
+  'dimension': dimension,
+  'name': season.name ~ ' - ' ~ litopia_maps_dimensions[dimension].label,
+  'settings': base ~ id ~ '/settings.json',
+  'tiles': base ~ id ~ '/tiles'
+}) %}
+{% endfor %}
+{% endfor %}
+{{ {
+  'version': 1,
+  'renderer': 'BlueMap ' ~ docker_versions.litopia_maps.bluemap,
+  'tilePaths': {
+    'hires': '{tiles}/0/x{X}/z{Z}.prbm',
+    'lowres': '{tiles}/{lod}/x{X}/z{Z}.png',
+    'coordinates': 'X et Z : numero de tuile, chiffres separes par des /, signe devant (-160 devient -1/6/0)'
+  },
+  'maps': maps
+} | to_nice_json }}

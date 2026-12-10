@@ -78,6 +78,10 @@
       tags: [litopia, services]
       when: "'litopia' in enabled_services"
 
+    - role: ../roles/apps/litopia_maps
+      tags: [litopia_maps, services]
+      when: "'litopia_maps' in enabled_services"
+
     - role: ../roles/apps/backpaking
       tags: [backpaking, services]
       when: "'backpaking' in enabled_services"

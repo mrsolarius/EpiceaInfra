@@ -1,0 +1,146 @@
+---
+# ========================================
+# Role: apps/litopia_maps
+# Description: Cartes BlueMap des mondes archivés de Litopia (serveur de tuiles + rendu)
+# ========================================
+
+# Sans ses datasets, le rôle écrirait des centaines de Go à la racine de tank
+- name: Vérifier les datasets ZFS de Litopia Maps
+  ansible.builtin.command: mountpoint -q {{ item }}
+  loop:
+    - "{{ storage.media.litopia_worlds }}"
+    - "{{ storage.media.litopia_maps }}"
+  register: litopia_maps_mounts
+  changed_when: false
+  failed_when: false
+
+- name: Refuser de déployer sans les datasets
+  ansible.builtin.assert:
+    that: litopia_maps_mounts.results | map(attribute='rc') | max == 0
+    fail_msg: "Datasets tank/litopia-worlds ou tank/litopia-maps absents : lancer d'abord make deploy TAGS=zfs"
+    quiet: true
+
+- name: Vérifier les identifiants des saisons
+  ansible.builtin.assert:
+    that:
+      - item.id is match('^litopia-(s[a-z0-9]+|crea-[0-9]{4}-[0-9]{4})$')
+      - item.dimensions | difference(litopia_maps_dimensions.keys() | list) | length == 0
+    fail_msg: "litopia_maps_seasons : « {{ item.id }} » doit s'écrire litopia-s<N> ou litopia-crea-<AAAA>-<AAAA>, avec des dimensions parmi {{ litopia_maps_dimensions.keys() | join(', ') }}"
+    quiet: true
+  loop: "{{ litopia_maps_seasons }}"
+  loop_control:
+    label: "{{ item.id }}"
+
+# BlueMap tourne avec l'utilisateur système : il complète sa configuration (fichiers par
+# défaut manquants) et écrit les tuiles, que nginx lit ensuite
+- name: Créer l'arborescence de Litopia Maps
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ common_system_user }}"
+    group: "{{ common_system_group }}"
+  loop:
+    - "{{ litopia_maps_config_dir }}/maps"
+    - "{{ litopia_maps_config_dir }}/storages"
+    - "{{ litopia_maps_dir }}/nginx"
+    - "{{ litopia_maps_dir }}/api"
+    - "{{ litopia_maps_web_dir }}/maps"
+    - "{{ litopia_maps_data_dir }}"
+
+# ---------- Configuration BlueMap : une carte par saison et par dimension ----------
+# Identifiant de carte : <saison>_<dimension>, avec des _ à la place des - (seuls caractères admis par BlueMap)
+- name: Initialiser la liste des cartes
+  ansible.builtin.set_fact:
+    litopia_maps_ids: []
+
+- name: Lister les cartes à configurer
+  ansible.builtin.set_fact:
+    litopia_maps_ids: "{{ litopia_maps_ids + [(item.0.id | replace('-', '_')) ~ '_' ~ item.1] }}"
+  loop: "{{ litopia_maps_seasons | subelements('dimensions') }}"
+  loop_control:
+    label: "{{ item.0.id | replace('-', '_') }}_{{ item.1 }}"
+  when: item.0.enabled | default(true) | bool
+
+- name: Générer les configurations des cartes
+  ansible.builtin.template:
+    src: bluemap-map.conf.j2
+    dest: "{{ litopia_maps_config_dir }}/maps/{{ item.0.id | replace('-', '_') }}_{{ item.1 }}.conf"
+    mode: '0644'
+  loop: "{{ litopia_maps_seasons | subelements('dimensions') }}"
+  loop_control:
+    index_var: litopia_maps_index
+    label: "{{ item.0.id | replace('-', '_') }}_{{ item.1 }}"
+  when: item.0.enabled | default(true) | bool
+
+- name: Lister les configurations de carte présentes
+  ansible.builtin.find:
+    paths: "{{ litopia_maps_config_dir }}/maps"
+    patterns: "*.conf"
+  register: litopia_maps_existing
+
+# Les tuiles d'une carte retirée restent sur tank : les supprimer à la main si besoin
+- name: Supprimer les configurations des cartes retirées
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ litopia_maps_existing.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename | splitext | first) not in litopia_maps_ids
+
+# ---------- Serveur de tuiles ----------
+# Généré ici et non par app_stack : nginx doit être rechargé quand il change
+- name: Générer la configuration nginx
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ litopia_maps_dir }}/nginx/default.conf"
+    mode: '0644'
+  register: litopia_maps_nginx_conf
+
+# ---------- Rendu à la demande ----------
+- name: Déployer le script de rendu
+  ansible.builtin.template:
+    src: litopia-maps-render.sh.j2
+    dest: /usr/local/sbin/litopia-maps-render
+    mode: '0700'  # contient l'URL du webhook Discord
+
+- name: Déployer l'unité systemd du rendu
+  ansible.builtin.template:
+    src: litopia-maps-render.service.j2
+    dest: /etc/systemd/system/litopia-maps-render.service
+    mode: '0644'
+  register: litopia_maps_unit
+
+- name: Recharger systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: litopia_maps_unit is changed
+
+- name: Déployer Litopia Maps
+  ansible.builtin.import_role:
+    name: app_stack
+  vars:
+    app_name: litopia-maps
+    app_files:
+      - {src: bluemap-core.conf.j2, dest: bluemap/core.conf}
+      - {src: bluemap-webapp.conf.j2, dest: bluemap/webapp.conf}
+      - {src: bluemap-webserver.conf.j2, dest: bluemap/webserver.conf}
+      - {src: bluemap-file.conf.j2, dest: bluemap/storages/file.conf}
+      - {src: index.json.j2, dest: api/index.json}
+      - {src: render-queue.j2, dest: render-queue}
+      - {src: docker-compose.yml.j2, dest: docker-compose.yml}
+
+- name: Recharger nginx
+  community.docker.docker_container_exec:
+    container: litopia-maps
+    command: nginx -s reload
+  when: litopia_maps_nginx_conf is changed
+
+# Sans effet si un rendu tourne déjà : il garde alors la file d'attente lue à son démarrage
+- name: Lancer le rendu des cartes en tâche de fond
+  ansible.builtin.systemd_service:
+    name: litopia-maps-render.service
+    state: started
+    no_block: true
+  when: litopia_maps_render_start | bool
