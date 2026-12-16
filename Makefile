@@ -182,7 +182,10 @@ deploy:
 		ansible/playbooks/site.yml
 
 # Lance le rendu BlueMap des mondes archivés de Litopia, en tâche de fond sur srv-main.
-# MAPS=litopia-s7 (une saison) ou MAPS=litopia_s7_overworld,litopia-s8 (cartes ou saisons) ; sans MAPS : tout.
+# MAPS=litopia-s7 (une saison) ou MAPS=litopia_s7_overworld,litopia-s8 (cartes ou saisons), rendues
+# dans l'ordre donné ; sans MAPS : tout, dans l'ordre de litopia_maps_seasons.
+# FORCE=litopia-s4 : ces saisons ou cartes sont rendues de nouveau en entier (nécessaire après un
+# changement de réglage ou de mods, que la simple mise à jour n'applique pas aux cartes déjà rendues).
 # Suivi : journalctl -fu litopia-maps-render sur srv-main, ou les logs du conteneur dans Grafana.
 maps-render:
 	$(ANSIBLE_PLAYBOOK) \
@@ -191,6 +194,7 @@ maps-render:
 		--tags litopia_maps \
 		-e litopia_maps_render_start=true \
 		$(if $(MAPS),-e litopia_maps_render_only=$(MAPS)) \
+		$(if $(FORCE),-e litopia_maps_render_force=$(FORCE)) \
 		ansible/playbooks/site.yml
 
 # LIMIT=backup : srv-backup seul (srv-main pas encore installé, ex. pendant la migration)

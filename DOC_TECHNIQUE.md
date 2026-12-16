@@ -101,14 +101,22 @@ Les applications avec une base de données ont leur propre PostgreSQL et un post
 
 Cartes [BlueMap](https://bluemap.bluecolored.de/) des mondes archivés de Litopia, servies comme une API en lecture seule, sans l'interface web de BlueMap.
 
-- **Saisons :** chaque saison a un identifiant normé, `litopia-s<N>` ou `litopia-crea-<AAAA>-<AAAA>`, listé dans `litopia_maps_seasons` (defaults du rôle). Tout s'en déduit : le monde est dans `tank/litopia-worlds/<saison>` (déposé depuis le PC par `scripts/litopia-maps/push-worlds.sh`), et il y a une carte par dimension, nommée `<saison>_<dimension>` avec des `_` (`litopia_s7_overworld`), BlueMap n'acceptant pas les `-`.
-- **Rendu :** `make maps-render` (ou `MAPS=litopia-s7`) démarre `litopia-maps-render.service`, qui lance BlueMap CLI dans un conteneur, une carte après l'autre.
-  - Il est bridé (`litopia_maps_render_*` : 4 threads, faible priorité CPU) pour laisser la place aux serveurs de jeu.
-  - BlueMap ne rend que ce qui manque : un rendu interrompu (arrêt, redémarrage) reprend en relançant la commande.
-  - Un message Discord annonce la fin. Suivi : `journalctl -fu litopia-maps-render`.
+- **Saisons :** chaque saison a un identifiant normé, listé dans `litopia_maps_seasons` (defaults du rôle) : `litopia-s<N>` pour une saison numérotée, `litopia-<nom>` pour une saison à nom (`litopia-bettermc`), `litopia-crea-<AAAA>-<AAAA>` pour un monde créatif.
+  - Tout s'en déduit : le monde est dans `tank/litopia-worlds/<saison>` (déposé depuis le PC par `scripts/litopia-maps/push-worlds.sh`), et il y a une carte par dimension, nommée `<saison>_<dimension>` avec des `_` (`litopia_s7_overworld`), BlueMap n'acceptant pas les `-`.
+  - `litopia-bettermc` est le monde longtemps archivé sous le nom « Saison 5 » (`LitopiaS5.zip`). Le monde de la vraie saison 5 n'est pas dans l'archive.
+- **Rendu :** `make maps-render` démarre `litopia-maps-render.service`, qui lance BlueMap CLI dans un conteneur, une carte après l'autre.
+  - `MAPS=litopia-s7,litopia-s4` limite le rendu à ces saisons (ou cartes), dans l'ordre donné.
+  - Par défaut, BlueMap ne refait que les chunks modifiés : un rendu interrompu reprend en relançant la commande, mais un changement de réglage, de mods ou de version ne touche pas les cartes déjà rendues. `FORCE=litopia-s4` rend ces saisons de nouveau en entier.
+  - Il tourne en faible priorité CPU (`litopia_maps_render_*`) pour laisser la place aux serveurs de jeu.
+  - Un message Discord annonce la fin de chaque lancement.
+- **Réglages de rendu** (`vars/main.yml` et defaults) : toutes les grottes sont rendues, y compris en surface (des saisons entières se sont jouées sous terre), et les chunks sans lumière calculée sont rendus quand même (sans cela, les zones seulement traversées restent vides).
+- **Saisons moddées :** les mods (`.jar`) déposés dans `tank/litopia-maps/mods/<saison>/` donnent à BlueMap les modèles et textures des blocs ajoutés. Ils ne sont jamais exécutés. Le modpack joué est noté dans le champ `modpack` de la saison.
 - **Tuiles :** `tank/litopia-maps/web/maps/<carte>/`. Elles sont sauvegardées comme le reste de `tank`, bien qu'on puisse les recalculer (en plusieurs jours pour la saison 6).
 - **Publication :** nginx (`litopia-maps`) derrière Traefik, sous `https://bluemap.litopia.fr/archive/`. Le reste du domaine reste à la carte live d'AMP. `/archive/index.json` liste les cartes ; les sites autorisés à les lire depuis un navigateur sont dans `litopia_maps_cors_origins`.
-- **Version de BlueMap :** fixée à la main dans `versions.yml`. Une autre version peut obliger à tout rendre à nouveau.
+- **Suivi :** tableau de bord Grafana « Cartes de Litopia (rendu BlueMap) » : carte en cours et avancement, état de chaque carte, taille des tuiles, ressources et journal du conteneur.
+  - Les métriques viennent de `/usr/local/sbin/litopia-maps-metrics`, lancé chaque minute (collecteur textfile du node exporter). Il lit le journal d'événements du script de rendu (`render-events.log`) et les dernières lignes de BlueMap.
+  - En ligne de commande : `journalctl -fu litopia-maps-render`.
+- **Version de BlueMap :** fixée à la main dans `versions.yml`. Les cartes déjà rendues gardent le rendu de l'ancienne version tant qu'on ne les force pas.
 
 ### `zfs` en détail
 

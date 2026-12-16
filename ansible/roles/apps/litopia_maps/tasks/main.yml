@@ -23,9 +23,9 @@
 - name: Vérifier les identifiants des saisons
   ansible.builtin.assert:
     that:
-      - item.id is match('^litopia-(s[a-z0-9]+|crea-[0-9]{4}-[0-9]{4})$')
+      - item.id is match('^litopia-(s[0-9]+|crea-[0-9]{4}-[0-9]{4}|[a-z]+)$')
       - item.dimensions | difference(litopia_maps_dimensions.keys() | list) | length == 0
-    fail_msg: "litopia_maps_seasons : « {{ item.id }} » doit s'écrire litopia-s<N> ou litopia-crea-<AAAA>-<AAAA>, avec des dimensions parmi {{ litopia_maps_dimensions.keys() | join(', ') }}"
+    fail_msg: "litopia_maps_seasons : « {{ item.id }} » doit s'écrire litopia-s<N>, litopia-<nom> ou litopia-crea-<AAAA>-<AAAA>, avec des dimensions parmi {{ litopia_maps_dimensions.keys() | join(', ') }}"
     quiet: true
   loop: "{{ litopia_maps_seasons }}"
   loop_control:
@@ -47,6 +47,7 @@
     - "{{ litopia_maps_dir }}/api"
     - "{{ litopia_maps_web_dir }}/maps"
     - "{{ litopia_maps_data_dir }}"
+    - "{{ litopia_maps_mods_dir }}"
 
 # ---------- Configuration BlueMap : une carte par saison et par dimension ----------
 # Identifiant de carte : <saison>_<dimension>, avec des _ à la place des - (seuls caractères admis par BlueMap)
@@ -112,10 +113,33 @@
     mode: '0644'
   register: litopia_maps_unit
 
+# ---------- Métriques du rendu (node exporter, tableau de bord « Cartes de Litopia ») ----------
+- name: Installer le collecteur de métriques du rendu
+  ansible.builtin.copy:
+    src: litopia-maps-metrics.py
+    dest: /usr/local/sbin/litopia-maps-metrics
+    mode: '0755'
+
+- name: Installer la minuterie des métriques du rendu
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop:
+    - litopia-maps-metrics.service
+    - litopia-maps-metrics.timer
+  register: litopia_maps_metrics_units
+
 - name: Recharger systemd
   ansible.builtin.systemd_service:
     daemon_reload: true
-  when: litopia_maps_unit is changed
+  when: litopia_maps_unit is changed or litopia_maps_metrics_units is changed
+
+- name: Activer les métriques du rendu
+  ansible.builtin.systemd_service:
+    name: litopia-maps-metrics.timer
+    enabled: true
+    state: started
 
 - name: Déployer Litopia Maps
   ansible.builtin.import_role:

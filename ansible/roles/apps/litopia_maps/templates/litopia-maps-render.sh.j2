@@ -9,18 +9,31 @@ set -u
 
 DIR='{{ litopia_maps_dir }}'
 WORLDS='{{ storage.media.litopia_worlds }}'
+MODS='{{ litopia_maps_mods_dir }}'
 WEBHOOK='{{ discord_webhook_url | default('') }}'
 cd "$DIR" || exit 1
 
-# Lignes « <carte> <saison> » de la file d'attente : le monde est dans $WORLDS/<saison>
-declare -A world_of=()
+# Lignes « <carte> <saison> [force] » de la file d'attente : le monde est dans $WORLDS/<saison>
+declare -A world_of=() mode_of=()
 queue=()
-while read -r id path _; do
+# Toutes les cartes connues, et pas seulement celles de la file : une carte passée en argument
+# peut en être absente
+while read -r id path; do
+  world_of[$id]=$path
+done < <(jq -r '.maps[] | "\(.id) \(.season)"' api/index.json)
+while read -r id path mode _; do
   [[ -z "$id" || "$id" == \#* ]] && continue
   world_of[$id]=$path
+  mode_of[$id]=$mode
   queue+=("$id")
 done < render-queue
 (( $# )) && queue=("$@")
+
+# Journal lu par /usr/local/sbin/litopia-maps-metrics : <heure> <événement> <carte>
+ev() { printf '%s\t%s\t%s\n' "$(date +%s)" "$1" "${2:-}" >> render-events.log; }
+current=''
+# Arrêt du service en plein rendu : la carte en cours est notée interrompue
+trap '[[ -n "$current" ]] && ev interrupted "$current"; exit 143' TERM INT
 
 bluemap() {
   # -T : pas de terminal sous systemd
@@ -34,26 +47,42 @@ failed=()
 n_done=0
 n_skipped=0
 n_failed=0
+ev run_start
+for id in "${queue[@]}"; do ev queued "$id"; done
 for id in "${queue[@]}"; do
   path=${world_of[$id]:-}
   if [[ -z "$path" ]]; then
     echo "=== $id : carte inconnue, ignorée"
+    ev failed "$id"
     failed+=("$id")
     n_failed=$((n_failed + 1))
     continue
   fi
   if [[ ! -f "$WORLDS/$path/level.dat" ]]; then
     echo "=== $id : monde absent ($WORLDS/$path), ignoré"
+    ev skipped "$id"
     skipped+=("$id")
     n_skipped=$((n_skipped + 1))
     continue
   fi
-  echo "=== $(date '+%F %T') $id : rendu"
-  if bluemap -r -m "$id"; then
+  # Saison moddée : les mods déposés dans $MODS/<saison> fournissent modèles et textures
+  mods=()
+  if compgen -G "$MODS/$path/*.jar" > /dev/null; then
+    mods=(-n "/app/mods/$path")
+    echo "=== $id : mods de $MODS/$path"
+  fi
+  # force : BlueMap refait toute la carte (-f) au lieu des seuls chunks modifiés
+  opts=(-r)
+  [[ "${mode_of[$id]:-}" == force ]] && opts=(-r -f)
+  echo "=== $(date '+%F %T') $id : rendu${mode_of[$id]:+ complet (forcé)}"
+  current=$id; ev start "$id"
+  if bluemap "${opts[@]}" -m "$id" "${mods[@]}"; then
+    current=''; ev done "$id"
     done_maps+=("$id")
     n_done=$((n_done + 1))
   else
     echo "=== $id : échec (code $?)"
+    current=''; ev failed "$id"
     failed+=("$id")
     n_failed=$((n_failed + 1))
   fi
@@ -69,6 +98,7 @@ summary="Rendues : $n_done (${done_maps[*]:-aucune})"
 (( n_skipped )) && summary+=$'\n'"Mondes absents : ${skipped[*]}"
 (( n_failed )) && summary+=$'\n'"Échecs : ${failed[*]}"
 summary+=$'\n'"Durée : ${minutes} min"
+ev run_end
 echo "=== Terminé"
 echo "$summary"
 

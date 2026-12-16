@@ -27,11 +27,13 @@ DEST="${LITOPIA_DEST:-louis@192.168.1.250:/mnt/tank/litopia-worlds}"
 
 # <saison> -> dossier du monde dans l'archive du PC
 declare -A WORLDS=(
-  [litopia-s2]="LitopiaS2/map/Biome_Bundle"
-  [litopia-scorona]="LitopiaSCorona/world"
+  # Pas de litopia-s2 : le monde du serveur a été réparé puis converti sur place (voir
+  # reparer-monde-1.12.py). Celui du disque (Biome_Bundle) a perdu les trois quarts de son terrain.
+  [litopia-corona]="LitopiaSCorona/world"
   [litopia-s3]="LitopiaS3/LitopiaS3"
   [litopia-s4]="LitopiaS4/LitopiaS4"
-  [litopia-s5]="LitopiaS5/Litopia Saison 5.1/world"
+  # Le dossier s'appelle LitopiaS5 mais contient le monde de la saison Better Minecraft
+  [litopia-bettermc]="LitopiaS5/Litopia Saison 5.1/world"
   [litopia-s6]="LitopiaS6/LitopiaS6"
   [litopia-s7]="LitopiaS7-BuildInit/LitopiaS7"
   [litopia-s8]="LitopiaS8/LitopiaS8"
@@ -39,7 +41,7 @@ declare -A WORLDS=(
   [litopia-crea-2021-2023]="LitopiaCréa2021-2023/LitopiaCréaS6"
   [litopia-crea-2023-2026]="LitopiaCrea2023-2026/LtiopiaCrea"
 )
-ORDER=(litopia-s7 litopia-crea-2019-2021 litopia-crea-2021-2023 litopia-crea-2023-2026 litopia-s5 litopia-s2 litopia-scorona litopia-s3 litopia-s8 litopia-s4 litopia-s6)  # du plus petit au plus gros
+ORDER=(litopia-s7 litopia-crea-2019-2021 litopia-crea-2021-2023 litopia-crea-2023-2026 litopia-bettermc litopia-corona litopia-s3 litopia-s8 litopia-s4 litopia-s6)  # du plus petit au plus gros
 
 if (( $# == 0 )); then
   echo "Usage : $0 <saison>... | all" >&2

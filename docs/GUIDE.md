@@ -345,7 +345,7 @@ Le seul piège : un service qui écrit ses données ailleurs, par exemple dans u
 | Tout tester sans risque | `make sim-all` |
 | Déployer srv-main | `make deploy` |
 | Déployer srv-backup | `make deploy-backup` |
-| Rendre les cartes des mondes archivés de Litopia | `make maps-render` (une seule saison : `make maps-render MAPS=litopia-s7`) |
+| Rendre les cartes des mondes archivés de Litopia | `make maps-render` (une seule saison : `MAPS=litopia-s7` ; la refaire en entier : `FORCE=litopia-s7`). Suivi dans Grafana, tableau « Cartes de Litopia » |
 | Redéployer un seul rôle / service | `make deploy TAGS=immich`, `make deploy-backup TAGS=backup` (liste : [TAGS.md](TAGS.md)) |
 | Voir les conteneurs (sur srv-main) | `docker ps` |
 | Éditer les mots de passe (le fichier reste chiffré) | `make secrets` |

@@ -7,6 +7,7 @@
   'id': id,
   'season': season.id,
   'seasonName': season.name,
+  'modpack': season.modpack | default(none),
   'dimension': dimension,
   'name': season.name ~ ' - ' ~ litopia_maps_dimensions[dimension].label,
   'settings': base ~ id ~ '/settings.json',

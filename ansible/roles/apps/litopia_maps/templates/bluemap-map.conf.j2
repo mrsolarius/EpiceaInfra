@@ -31,6 +31,6 @@ enable-flat-view: true
 enable-free-flight-view: true
 enable-hires: true
 storage: "file"
-ignore-missing-light-data: {{ item.0.ignore_missing_light | default(false) | bool | lower }}
+ignore-missing-light-data: {{ item.0.ignore_missing_light | default(litopia_maps_ignore_missing_light) | bool | lower }}
 marker-sets: {
 }

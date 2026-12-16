@@ -12,8 +12,10 @@
 # Saisons archivées
 # ----------------------------------------
 # L'identifiant d'une saison est sa seule clé. Il est normé :
-#   litopia-s<N>               une saison survie        (litopia-s7)
-#   litopia-crea-<AAAA>-<AAAA> un monde créatif         (litopia-crea-2019-2021)
+#   litopia-s<N>               une saison survie numérotée   (litopia-s7)
+#   litopia-<nom>              une saison à nom              (litopia-bettermc, litopia-corona)
+#   litopia-crea-<AAAA>-<AAAA> un monde créatif              (litopia-crea-2019-2021)
+# L'ordre de la liste est l'ordre chronologique des saisons.
 # Tout le reste s'en déduit :
 #   monde sur le serveur   {{ storage.media.litopia_worlds }}/<id>   (dossier qui contient level.dat)
 #   carte BlueMap          <id>_<dimension>, les - devenant des _    (litopia_s7_overworld) :
@@ -23,19 +25,21 @@
 # Champs :
 #   id          : identifiant normé de la saison
 #   name        : nom affiché
-#   dimensions  : parmi overworld, nether, end (réglages dans vars/main.yml)
+#   dimensions  : parmi overworld, nether, end, aether (réglages dans vars/main.yml)
+#   modpack     : pour une saison moddée, le modpack joué (nom, version, lien). Ses mods (.jar)
+#                 sont à déposer dans {{ storage.media.litopia_maps }}/mods/<id> : BlueMap y lit
+#                 les modèles et les textures des blocs ajoutés. Sans eux, ces blocs sont rendus
+#                 comme des cubes sans texture.
 #   enabled     : false pour ne générer ni configuration ni entrée dans l'index (défaut : true)
-#   ignore_missing_light : true pour un monde converti depuis une vieille version, dont les
-#                 chunks n'ont plus de lumière calculée (BlueMap les ignore sinon)
+#   ignore_missing_light : surcharge de litopia_maps_ignore_missing_light pour cette saison
 litopia_maps_seasons:
+  # Monde 1.11 réparé puis converti en 1.13.2 sur le serveur (scripts/litopia-maps/reparer-monde-1.12.py)
   - id: litopia-s2
     name: "Litopia Saison 2"
     dimensions: [overworld, nether, end]
-    # Monde 1.12 converti en 1.13 : rendu presque vide sans cette option
-    ignore_missing_light: true
 
   # Monde resté en 1.12 : BlueMap n'en tire rien tant qu'il n'est pas converti (--forceUpgrade)
-  - id: litopia-scorona
+  - id: litopia-corona
     name: "Litopia Saison Corona"
     dimensions: [overworld, nether, end]
     enabled: false
@@ -48,10 +52,22 @@ litopia_maps_seasons:
     name: "Litopia Saison 4"
     dimensions: [overworld, nether, end]
 
-  # Monde moddé (Aether, Voidz) : les blocs des mods ne sont pas rendus sans leurs jars
-  - id: litopia-s5
-    name: "Litopia Saison 5"
-    dimensions: [overworld, nether, end]
+  # Saison Better Minecraft : moddée, jouée du 25/07/2021 au 02/11/2021 sur un serveur Fabric
+  # (Minecraft 1.17). Le monde est celui du « nouveau départ en V4 » annoncé sur Discord le 25/07/2021.
+  # ATTENTION : ce monde a longtemps été archivé et diffusé sous le nom « Saison 5 » (dossier
+  # LitopiaS5, LitopiaS5.zip). Ce n'est pas la saison 5.
+  # Mods présents dans les blocs : betterend, betternether, universal_ores, promenade, seasons,
+  # scorch, pigsteel, artifality, croptopia, the_aether, witherite, earthtojavamobs, charm...
+  - id: litopia-bettermc
+    name: "Litopia Saison Better Minecraft"
+    dimensions: [overworld, nether, end, aether]
+    modpack:
+      name: "Better Minecraft [FABRIC]"
+      version: "v4 (Minecraft 1.17)"
+      url: "https://www.curseforge.com/minecraft/modpacks/better-mc-fabric-bmc1/files/3395409"
+
+  # Saison 5 (Minecraft 1.18, décembre 2021 à septembre 2022) : aucun monde dans l'archive.
+  # Quand il sera retrouvé, l'ajouter ici sous l'identifiant litopia-s5.
 
   - id: litopia-s6
     name: "Litopia Saison 6"
@@ -95,6 +111,10 @@ litopia_maps_webapp: false
 # ----------------------------------------
 # Rendu (BlueMap CLI)
 # ----------------------------------------
+# BlueMap saute les chunks dont la lumière n'est pas calculée. Dans ces mondes, c'est le cas des
+# zones seulement traversées par les joueurs : sur neuf régions de passage de la saison 4, 27 tuiles
+# rendues sans cette option, 1 469 avec. Ces chunks sont alors rendus en pleine lumière.
+litopia_maps_ignore_missing_light: true
 # BlueMap télécharge le client Minecraft pour ses textures : cela vaut acceptation de l'EULA de Mojang
 litopia_maps_accept_download: true
 # Le Xeon a 4 cœurs / 8 threads, partagés avec les serveurs de jeu et les autres services
@@ -110,3 +130,7 @@ litopia_maps_render_start: false
 # Limiter le rendu à certaines saisons ou cartes, séparées par des virgules (make maps-render MAPS=...).
 # Exemples : "litopia-s7" (toutes ses dimensions), "litopia_s7_overworld,litopia-s8". Vide : tout.
 litopia_maps_render_only: ""
+# Saisons ou cartes à rendre de nouveau en entier, séparées par des virgules (make maps-render FORCE=...).
+# Sans cela, BlueMap ne refait que les chunks modifiés depuis le dernier rendu : un changement de
+# réglage (lumière manquante, grottes, mods) ou de version ne s'applique donc pas aux cartes déjà rendues.
+litopia_maps_render_force: ""

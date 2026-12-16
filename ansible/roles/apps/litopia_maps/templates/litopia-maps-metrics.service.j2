@@ -1,0 +1,11 @@
+[Unit]
+Description=Métriques du rendu des cartes archivées de Litopia pour le node exporter
+
+[Service]
+Type=oneshot
+Environment=LITOPIA_MAPS_DIR={{ litopia_maps_dir }}
+Environment=LITOPIA_MAPS_WEB={{ litopia_maps_web_dir }}
+Environment=LITOPIA_MAPS_WORLDS={{ storage.media.litopia_worlds }}
+Environment=TEXTFILE_DIR={{ litopia_maps_textfile_dir }}
+ExecStart=/usr/local/sbin/litopia-maps-metrics
+Nice=10

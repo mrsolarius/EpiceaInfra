@@ -4,8 +4,16 @@ litopia_maps_dir: "{{ storage.ansible.compose }}/litopia-maps"
 litopia_maps_config_dir: "{{ litopia_maps_dir }}/bluemap"
 litopia_maps_web_dir: "{{ storage.media.litopia_maps }}/web"
 litopia_maps_data_dir: "{{ storage.media.litopia_maps }}/data"
+# Mods des saisons moddées : un dossier de fichiers .jar par saison (<id de la saison>/)
+litopia_maps_mods_dir: "{{ storage.media.litopia_maps }}/mods"
 
-# Réglages par dimension : valeurs des configurations générées par BlueMap 5.18
+# Réglages par dimension : valeurs des configurations générées par BlueMap 5.18, sauf
+# remove_caves_below_y de la surface.
+#   remove_caves_below_y : BlueMap ne rend pas ce qui est sous ce niveau sans lumière du ciel.
+#       -10000 = tout rendre, grottes comprises. BlueMap propose 55 pour la surface (cartes plus
+#       légères), mais des saisons entières de Litopia se sont jouées sous terre.
+#       Changer cette valeur oblige à rendre de nouveau les cartes concernées : supprimer leur
+#       dossier dans storage.media.litopia_maps/web/maps puis relancer make maps-render.
 #   mask_roof : ne rend pas les blocs de y=90 à y=127 (plafond de bedrock du Nether)
 litopia_maps_dimensions:
   overworld:
@@ -14,7 +22,7 @@ litopia_maps_dimensions:
     sky_color: "#7dabff"
     void_color: "#000000"
     ambient_light: 0.1
-    remove_caves_below_y: 55
+    remove_caves_below_y: -10000
     mask_roof: false
   nether:
     key: "minecraft:the_nether"
@@ -32,3 +40,13 @@ litopia_maps_dimensions:
     ambient_light: 0.6
     remove_caves_below_y: -10000
     mask_roof: false
+  # Dimension du mod Paradise Lost (saison moddée) : des îles flottantes sous un ciel clair
+  aether:
+    key: "the_aether:the_aether"
+    label: "Aether"
+    sky_color: "#a9c8ff"
+    void_color: "#a9c8ff"
+    ambient_light: 0.1
+    remove_caves_below_y: -10000
+    mask_roof: false
+litopia_maps_textfile_dir: "/var/lib/prometheus/node-exporter"  # lu par le collecteur textfile du node exporter

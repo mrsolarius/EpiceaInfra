@@ -1,11 +1,26 @@
 {% set only = (litopia_maps_render_only | default('', true) | string).split(',') | map('trim') | reject('equalto', '') | list %}
+{% set force = (litopia_maps_render_force | default('', true) | string).split(',') | map('trim') | reject('equalto', '') | list %}
 # File d'attente du rendu - Générée par Ansible, lue par /usr/local/sbin/litopia-maps-render
-# Une carte par ligne : <carte> <saison, qui est aussi le dossier du monde sous {{ storage.media.litopia_worlds }}>
+# Une carte par ligne : <carte> <saison, qui est aussi le dossier du monde sous {{ storage.media.litopia_worlds }}> [force]
+# « force » : la carte est rendue de nouveau en entier, et pas seulement mise à jour
+{% if only | length == 0 %}
+{# Tout, dans l'ordre de litopia_maps_seasons #}
 {% for season in litopia_maps_seasons if season.enabled | default(true) | bool %}
 {% for dimension in season.dimensions %}
 {% set id = (season.id | replace('-', '_')) ~ '_' ~ dimension %}
-{% if only | length == 0 or season.id in only or id in only %}
-{{ id }} {{ season.id }}
+{{ id }} {{ season.id }}{{ ' force' if (season.id in force or id in force) else '' }}
+{% endfor %}
+{% endfor %}
+{% else %}
+{# Sélection (make maps-render MAPS=...) : dans l'ordre demandé #}
+{% for wanted in only %}
+{% for season in litopia_maps_seasons if season.enabled | default(true) | bool %}
+{% for dimension in season.dimensions %}
+{% set id = (season.id | replace('-', '_')) ~ '_' ~ dimension %}
+{% if wanted == season.id or wanted == id %}
+{{ id }} {{ season.id }}{{ ' force' if (season.id in force or id in force) else '' }}
 {% endif %}
 {% endfor %}
 {% endfor %}
+{% endfor %}
+{% endif %}

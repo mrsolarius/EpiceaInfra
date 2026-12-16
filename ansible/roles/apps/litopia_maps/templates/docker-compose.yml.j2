@@ -66,6 +66,7 @@ services:
       - {{ litopia_maps_data_dir }}:/app/data
       - {{ litopia_maps_web_dir }}:/app/web
       - {{ storage.media.litopia_worlds }}:/app/worlds:ro
+      - {{ litopia_maps_mods_dir }}:/app/mods:ro
 
 networks:
   proxy:
