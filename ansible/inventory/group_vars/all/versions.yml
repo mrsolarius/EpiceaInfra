@@ -63,9 +63,15 @@ docker_versions:
   backpaking:
     frontend: "v1.1.4"
     backend: "v2.1.4"
+  litopia_archive:
+    # renovate: datasource=docker depName=nginx
+    nginx: "1.29-alpine"
+    api: "v0.5.1"  # image GHCR, non suivie
+    atelier: "v0.5.1"  # image GHCR, non suivie : même dépôt, même tag que l'API
   litopia_maps:
     # renovate: datasource=docker depName=nginx
     nginx: "1.29-alpine"
     # Non suivi : une autre version de BlueMap peut changer le format des tuiles et obliger
     # à tout rendre à nouveau (des jours de calcul). À monter à la main, en connaissance de cause.
     bluemap: "v5.31"
+    collisions: "v1.0.0"  # image GHCR, non suivie : construite par LitopiaElytra (tag collisions-v1.0.0)

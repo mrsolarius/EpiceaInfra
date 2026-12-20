@@ -1,0 +1,6 @@
+---
+# Tout est dans un seul dataset : les médias publics sont des liens physiques vers les originaux
+litopia_archive_dir: "{{ storage.media.litopia_archive }}"
+# L'atelier ne démarre que s'il a son jeton et sa clé (vault)
+litopia_archive_atelier: "{{ litopia_archive_atelier_token | default('', true) | length > 0 and litopia_archive_anthropic_key | default('', true) | length > 0 }}"
+litopia_archive_git_sync: "{{ litopia_archive_git_key | default('', true) | length > 0 and litopia_archive_git_remote | length > 0 }}"

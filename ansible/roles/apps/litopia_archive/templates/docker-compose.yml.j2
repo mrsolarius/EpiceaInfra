@@ -1,0 +1,140 @@
+{% import 'postgres.j2' as pg with context %}
+services:
+  # Partie publique : ne voit que le dossier public/, en lecture seule
+  litopia-archive:
+    image: docker.io/library/nginx:{{ docker_versions.litopia_archive.nginx }}
+    container_name: litopia-archive
+    restart: {{ docker_restart_policy }}
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 128M
+        reservations:
+          cpus: '0.05'
+          memory: 32M
+    volumes:
+      # Dossier et non fichier : un fichier régénéré par Ansible change d'inode,
+      # et le conteneur garderait l'ancien
+      - ./nginx:/etc/nginx/conf.d:ro
+      - {{ litopia_archive_dir }}/public:/srv/archive:ro
+    networks:
+      - default
+      - proxy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network={{ docker_proxy_network_name }}"
+      # {{ litopia_archive_base_path }} passe devant /api, qui va à litopia-back (priorité 1000)
+      - "traefik.http.routers.litopia-archive-https.rule=Host(`{{ litopia_archive_domain }}`) && (Path(`{{ litopia_archive_base_path }}`) || PathPrefix(`{{ litopia_archive_base_path }}/`))"
+      - "traefik.http.routers.litopia-archive-https.priority=2000"
+      - "traefik.http.middlewares.litopia-archive-strip.stripprefix.prefixes={{ litopia_archive_base_path }}"
+      - "traefik.http.routers.litopia-archive-https.middlewares=litopia-archive-strip"
+      - "traefik.http.routers.litopia-archive-https.entrypoints=websecure"
+      - "traefik.http.routers.litopia-archive-https.service=litopia-archive"
+      - "traefik.http.routers.litopia-archive-https.tls=true"
+      - "traefik.http.routers.litopia-archive-https.tls.certresolver={{ 'letsencrypt' if proxy_enable_letsencrypt else '' }}"
+      - "traefik.http.services.litopia-archive.loadbalancer.server.port=80"
+
+  # Édition : joignable par nginx, sous /api/, et par Prometheus, sur /metrics
+  litopia-archive-api:
+    image: ghcr.io/litopiacommunity/litopia-archive:{{ docker_versions.litopia_archive.api }}
+    container_name: litopia-archive-api
+    restart: {{ docker_restart_policy }}
+    user: "{{ common_system_user }}:{{ common_system_group }}"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 768M
+        reservations:
+          cpus: '0.05'
+          memory: 128M
+    depends_on:
+      litopia-archive-db:
+        condition: service_healthy
+    env_file: ./litopia-archive-api.env
+    environment:
+      HOME: /tmp
+      ARCHIVE_DEPOT: /archive/depot
+      ARCHIVE_STOCKAGE: /archive
+      ARCHIVE_ADRESSE_PUBLIQUE: https://{{ litopia_archive_domain }}{{ litopia_archive_base_path }}
+      ARCHIVE_PLAFOND_PROPOSITION: '{{ litopia_archive_budget_proposal }}'
+      ARCHIVE_PLAFOND_JOUR: '{{ litopia_archive_budget_day }}'
+      ARCHIVE_PLAFOND_MOIS: '{{ litopia_archive_budget_month }}'
+{% if litopia_archive_git_sync | bool %}
+      ARCHIVE_GIT_DISTANT: "{{ litopia_archive_git_remote }}"
+      GIT_SSH_COMMAND: "ssh -i /archive/prive/github -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/archive/prive/known_hosts"
+{% endif %}
+    volumes:
+      # Un seul montage : les médias publics sont des liens physiques vers medias/
+      - {{ litopia_archive_dir }}:/archive
+    networks:
+      - default
+      - atelier
+      - monitoring
+    # healthcheck : dans l'image
+
+{% if litopia_archive_atelier | bool %}
+  # Agents IA : traite les propositions acceptées, une à la fois. Ne voit ni la base, ni les dossiers de
+  # l'archive, ni Docker : seulement l'API, et l'historique Discord en lecture seule
+  litopia-atelier:
+    image: ghcr.io/litopiacommunity/litopia-atelier:{{ docker_versions.litopia_archive.atelier }}
+    container_name: litopia-atelier
+    restart: {{ docker_restart_policy }}
+    user: "{{ common_system_user }}:{{ common_system_group }}"
+    # Les serveurs de jeu passent devant, comme pour le rendu BlueMap
+    cpu_shares: {{ litopia_archive_atelier_cpu_shares }}
+    deploy:
+      resources:
+        limits:
+          cpus: '{{ litopia_archive_atelier_cpus }}'
+          memory: {{ litopia_archive_atelier_memory }}
+          pids: 200
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Le temps de finir une proposition commencée
+    stop_grace_period: 10m
+    depends_on:
+      litopia-archive-api:
+        condition: service_healthy
+    env_file: ./litopia-atelier.env
+    environment:
+      HOME: /tmp
+      ARCHIVE_ADRESSE: http://litopia-archive-api:8080
+      ATELIER_MODELE: {{ litopia_archive_atelier_model }}
+      ATELIER_DISCORD: /discord
+      ATELIER_MONDES: /mondes
+      ATELIER_CARTES: /cartes
+    volumes:
+      - {{ litopia_archive_dir }}/discord:/discord:ro
+      # Les mondes archivés et leurs cartes BlueMap, pour vérifier ce que disent les joueurs
+      - {{ storage.media.litopia_worlds }}:/mondes:ro
+      - {{ storage.media.litopia_maps }}/web/maps:/cartes:ro
+    networks:
+      - atelier
+
+{% endif %}
+  # Propositions des joueurs, messages et traitements des agents
+{{ pg.database('litopia-archive', memory='512M') }}
+
+{{ pg.exporter('litopia-archive', password_var='POSTGRES_PASSWORD_URL') }}
+
+networks:
+  default:
+  # L'atelier n'y trouve que l'API : pas la base
+  atelier:
+  monitoring:
+    name: {{ docker_monitoring_network_name }}
+    external: true
+  proxy:
+    name: {{ docker_proxy_network_name }}
+    external: true

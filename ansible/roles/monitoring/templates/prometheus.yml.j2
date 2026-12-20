@@ -135,6 +135,30 @@ scrape_configs:
     scrape_interval: 30s
     scrape_timeout: 10s
 
+{% if 'litopia_archive' in enabled_services %}
+  - job_name: 'postgres-litopia-archive'
+    static_configs:
+      - targets: ['litopia-archive-postgres-exporter:9187']
+        labels:
+          service: 'postgresql'
+          environment: '{{ deploy_environment }}'
+          instance: 'litopia-archive'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+  # ========================================
+  # Archive de Litopia (API d'édition)
+  # ========================================
+  - job_name: 'litopia-archive'
+    static_configs:
+      - targets: ['litopia-archive-api:8080']
+        labels:
+          service: 'litopia-archive'
+          environment: '{{ deploy_environment }}'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+{% endif %}
   # ========================================
   # Redis Exporter
   # ========================================

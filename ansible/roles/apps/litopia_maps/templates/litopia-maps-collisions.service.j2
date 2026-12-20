@@ -1,0 +1,13 @@
+[Unit]
+Description=Collisions des cartes archivées de Litopia
+After=docker.service
+Requires=docker.service
+RequiresMountsFor={{ storage.media.litopia_maps }}
+
+# Pas de section [Install] : lancé à la fin de chaque rendu (OnSuccess et OnFailure de
+# litopia-maps-render.service), à chaque déploiement, ou par make maps-collisions.
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/litopia-maps-collisions
+ExecStopPost=-/usr/bin/docker rm -f litopia-maps-collisions
+TimeoutStopSec=60

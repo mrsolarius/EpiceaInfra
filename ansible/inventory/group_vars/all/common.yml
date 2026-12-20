@@ -36,6 +36,7 @@ storage:
     nextcloud: "{{ drive_ssd_path }}/nextcloud-db"
     redis: "{{ drive_ssd_path }}/redis"
     litopia: "{{ drive_ssd_path }}/litopia-db"
+    litopia-archive: "{{ drive_ssd_path }}/litopia-archive-db"
     backpaking: "{{ drive_ssd_path }}/backpaking-db"
     amp: "{{ drive_ssd_path }}/amp-db"
 
@@ -58,6 +59,7 @@ storage:
     backpaking_uploads: "{{ drive_bulk_path }}/apps/backpaking-uploads"
     litopia_worlds: "{{ drive_bulk_path }}/litopia-worlds"  # mondes Minecraft archivés
     litopia_maps: "{{ drive_bulk_path }}/litopia-maps"      # tuiles BlueMap rendues depuis ces mondes
+    litopia_archive: "{{ drive_bulk_path }}/litopia-archive"  # fiches et médias de l'archive de Litopia
 
 # ====================================================
 # 3. PERMISSIONS (PUID/PGID)

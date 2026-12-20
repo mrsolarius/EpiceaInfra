@@ -31,6 +31,27 @@
   loop_control:
     label: "{{ item.id }}"
 
+# « docker compose up » ne télécharge pas les images du profil render, et celle-ci est privée : elle est prise
+# ici, pour que le script de rendu n'ait pas besoin des identifiants. En premier : sans elle, rien n'est changé
+- name: Se connecter à GHCR
+  community.docker.docker_login:
+    registry_url: ghcr.io
+    username: "{{ ghcr_username }}"
+    password: "{{ ghcr_token }}"
+  no_log: true
+  changed_when: false
+
+- name: Télécharger l'image des collisions
+  community.docker.docker_image_pull:
+    name: "ghcr.io/litopiacommunity/litopia-collisions:{{ docker_versions.litopia_maps.collisions }}"
+    pull: not_present
+
+- name: Se déconnecter de GHCR
+  community.docker.docker_login:
+    registry_url: ghcr.io
+    state: absent
+  changed_when: false
+
 # BlueMap tourne avec l'utilisateur système : il complète sa configuration (fichiers par
 # défaut manquants) et écrit les tuiles, que nginx lit ensuite
 - name: Créer l'arborescence de Litopia Maps
@@ -107,6 +128,19 @@
     dest: /usr/local/sbin/litopia-maps-render
     mode: '0700'  # contient l'URL du webhook Discord
 
+- name: Déployer le script des collisions
+  ansible.builtin.template:
+    src: litopia-maps-collisions.sh.j2
+    dest: /usr/local/sbin/litopia-maps-collisions
+    mode: '0755'
+
+- name: Déployer l'unité systemd des collisions
+  ansible.builtin.template:
+    src: litopia-maps-collisions.service.j2
+    dest: /etc/systemd/system/litopia-maps-collisions.service
+    mode: '0644'
+  register: litopia_maps_collisions_unit
+
 - name: Déployer l'unité systemd du rendu
   ansible.builtin.template:
     src: litopia-maps-render.service.j2
@@ -134,7 +168,7 @@
 - name: Recharger systemd
   ansible.builtin.systemd_service:
     daemon_reload: true
-  when: litopia_maps_unit is changed or litopia_maps_metrics_units is changed
+  when: litopia_maps_unit is changed or litopia_maps_collisions_unit is changed or litopia_maps_metrics_units is changed
 
 - name: Activer les métriques du rendu
   ansible.builtin.systemd_service:
@@ -169,3 +203,11 @@
     state: started
     no_block: true
   when: litopia_maps_render_start | bool
+
+# Passe sur toutes les cartes déjà rendues et ne refait que ce qui a changé : quelques minutes si tout est à jour.
+# La fin d'un rendu le relance (OnSuccess et OnFailure de litopia-maps-render.service)
+- name: Calculer les collisions des cartes rendues en tâche de fond
+  ansible.builtin.systemd_service:
+    name: litopia-maps-collisions.service
+    state: started
+    no_block: true

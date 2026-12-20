@@ -83,7 +83,7 @@ Les chemins des services sont centralisés dans l'objet `storage` de `common.yml
 | `proxy` | Traefik : HTTP redirigé vers HTTPS, Let's Encrypt (HTTP challenge), dashboard protégé par `traefik_auth`, accès Docker via un socket proxy en lecture seule |
 | `monitoring` | Prometheus, Alertmanager (Discord), Grafana (dashboards provisionnés), Loki + Promtail (lit directement les fichiers de logs Docker, pas l'API), cAdvisor, redis-exporter |
 | `redis` | Redis partagé : AOF, `maxmemory 400mb`, `noeviction` (requis par la file de tâches d'Immich) |
-| `apps/*` | Nextcloud, Immich, Jellyfin, Seedbox (qBittorrent derrière ProtonVPN, mot de passe unique `seedbox_auth` via Traefik), Litopia, Litopia Maps (détail plus bas), Backpaking, activés via `enabled_services` |
+| `apps/*` | Nextcloud, Immich, Jellyfin, Seedbox (qBittorrent derrière ProtonVPN, mot de passe unique `seedbox_auth` via Traefik), Litopia, Litopia Maps et Litopia Archive (détails plus bas), Backpaking, activés via `enabled_services` |
 | `app_stack` | Rôle partagé des applications : dossier, base PostgreSQL, fichiers générés, `docker compose up` |
 | `amp` | Serveurs de jeu AMP (CubeCoders), installés en natif (non dockerisable) : dépôt CubeCoders, Java Temurin, services systemd, `/home/amp` sur `ssd_tank/amp`. MySQL des plugins dans Docker (`127.0.0.1:3306`). Panneau et Bluemap publiés par Traefik (`amp_web_routes`). AMP ouvre lui-même les ports de jeu dans UFW. |
 | `backup_server` | srv-backup : socle système, réplication syncoid en mode pull (`tasks/source.yml` s'exécute sur srv-main) |
@@ -97,6 +97,21 @@ Le rôle de l'application ne garde que ce qui lui est propre : détection de Qui
 
 Les applications avec une base de données ont leur propre PostgreSQL et un postgres-exporter, écrits une seule fois dans les macros `app_stack/templates/postgres.j2` (`pg.database`, `pg.exporter`).
 
+### `apps/litopia_archive` en détail
+
+Les données de l'archive de Litopia (saisons, événements, lieux, joueurs…) et ses photos, vidéos et sons, sous `https://litopia.fr/api/archive`. Le dépôt `LitopiaArchive` n'a que le code : fiches et médias ne sont que dans ce dataset.
+
+- **Dossier :** `tank/litopia-archive` : `depot/` (dépôt git des fiches), `medias/` (tous les originaux), `public/` (ce qui est publié ; les médias y sont des liens physiques, d'où un seul dataset), `prive/` (empreintes des jetons, clé GitHub).
+- **Public :** nginx ne voit que `public/`. C'est l'API, jamais nginx, qui décide de ce qui y entre (contenus sensibles et notes internes exclus).
+- **Propositions :** les joueurs proposent, un relecteur trie, un agent applique. Ces échanges sont dans PostgreSQL (`litopia-archive-db`, dataset `ssd_tank/litopia-archive-db`), suivi dans le tableau PostgreSQL comme les autres bases ; les médias pas encore acceptés sont dans `attente/`. Les fiches, elles, restent dans git.
+- **Atelier (agents IA) :** le conteneur `litopia-atelier` traite les propositions acceptées, une à la fois, avec Claude. L'agent n'a ni terminal, ni fichiers, ni Internet, seulement des outils de lecture servis par l'atelier (fiches, Discord, images, et les mondes Minecraft avec leurs cartes, montés en lecture seule) ; il ne voit ni les jetons ni les salons Discord du staff. Plafonds : `litopia_archive_budget_*` (3 $ par proposition, 10 $ par jour, 100 $ par mois), tenus par l'API. Il démarre quand le vault a `litopia_archive_atelier_token` et `litopia_archive_anthropic_key`.
+- **Édition :** l'API (NestJS) tourne à côté. Son image est construite, essayée et publiée sur GHCR par GitHub Actions à chaque tag `v*` de LitopiaArchive ; la version déployée est `docker_versions.litopia_archive.api`.
+- **Premier envoi :** `make deploy TAGS=zfs`, `make deploy TAGS=litopia_archive` (prépare les dossiers, sans rien démarrer), `bash scripts/litopia-archive/push.sh` depuis le PC, puis `make deploy TAGS=litopia_archive,monitoring`.
+- **Suivi :** tableau de bord Grafana « Archive de Litopia » (état, contenu, modifications par auteur, trafic, journal) et alertes Discord (`litopia-archive-alerts.yml`). Prometheus lit `litopia-archive-api:8080/metrics` par le réseau `monitoring` ; nginx ne relaie pas cette adresse. Le journal est en JSON : le panneau se filtre par auteur, par identifiant de requête et par gravité.
+- **Jetons :** `docker exec litopia-archive-api node dist/outils/jeton.js creer "<nom>" <rôle>` (`lecture`, `joueur`, `relecteur`, `agent`, `edition`, `administrateur` ; ou `retirer`, `lister`).
+- **Copie GitHub :** facultative. Avec `litopia_archive_git_remote` (un dépôt privé réservé aux fiches) et `litopia_archive_git_key` dans le vault (clé de déploiement avec écriture), l'API pousse chaque modification et reprend les commits faits ailleurs.
+- **Adresse :** `/data.json`, `/v1/…` sont servis par nginx ; tout le reste (`/etat`, `/fiches/…`, `/docs`) va à l'API.
+
 ### `apps/litopia_maps` en détail
 
 Cartes [BlueMap](https://bluemap.bluecolored.de/) des mondes archivés de Litopia, servies comme une API en lecture seule, sans l'interface web de BlueMap.
@@ -109,6 +124,10 @@ Cartes [BlueMap](https://bluemap.bluecolored.de/) des mondes archivés de Litopi
   - Par défaut, BlueMap ne refait que les chunks modifiés : un rendu interrompu reprend en relançant la commande, mais un changement de réglage, de mods ou de version ne touche pas les cartes déjà rendues. `FORCE=litopia-s4` rend ces saisons de nouveau en entier.
   - Il tourne en faible priorité CPU (`litopia_maps_render_*`) pour laisser la place aux serveurs de jeu.
   - Un message Discord annonce la fin de chaque lancement.
+- **Collisions :** après chaque carte, le conteneur `litopia-maps-collisions` en tire les collisions des blocs pour le jeu LitopiaElytra, dans `tank/litopia-maps/web/maps/<carte>/collisions/` (un fichier par carré de 256 blocs, et `index.json` écrit en dernier). nginx les sert avec les tuiles.
+  - Seuls les carrés dont une tuile a changé sont refaits. Un échec n'empêche pas la carte d'être servie : le jeu calcule alors ses collisions depuis les tuiles.
+  - Le calcul est lancé par le script de rendu après chaque carte. `litopia-maps-collisions.service` repasse sur toutes les cartes à la fin de chaque rendu, réussi ou non, et à chaque déploiement du rôle (`make maps-collisions` fait ce déploiement seul). Les cartes au rendu inachevé sont laissées pour le passage suivant, les Nethers coupés sont ignorés.
+  - L'image vient du dépôt LitopiaElytra (dossier `collisions/`, tag `collisions-v*`) ; sa version est `docker_versions.litopia_maps.collisions`.
 - **Réglages de rendu** (`vars/main.yml` et defaults) : toutes les grottes sont rendues, y compris en surface (des saisons entières se sont jouées sous terre), et les chunks sans lumière calculée sont rendus quand même (sans cela, les zones seulement traversées restent vides).
 - **Plafond du Nether :** une carte du Nether est rendue sans son plafond (`litopia_maps_nether_roof`, y 90 à 127), sinon on ne verrait que du bedrock d'en haut. La saison 6, dont le Nether fait 192 blocs de haut, a sa propre coupe (`nether_roof`, y 154 à 191). Les bases et chemins creusés dans cette tranche se retrouvent par deux autres cartes, données dans le champ `roof` de l'index :
   - `<saison>_nether_complet` (`full`) : le même Nether sans coupe, rendu par BlueMap comme une carte de plus ;

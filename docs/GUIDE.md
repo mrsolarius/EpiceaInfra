@@ -198,6 +198,7 @@ Quels datasets pour quelle application :
 | Nextcloud | `ssd_tank/nextcloud-db` | `tank/cloud` |
 | Immich | `ssd_tank/immich-db` | `tank/photos` |
 | Litopia | `ssd_tank/litopia-db` | — |
+| Archive de Litopia | `ssd_tank/litopia-archive-db` | `tank/litopia-archive` |
 | Backpaking | `ssd_tank/backpaking-db` | `tank/apps` (photos envoyées) |
 | Cartes archivées de Litopia | — | `tank/litopia-worlds` (mondes), `tank/litopia-maps` (tuiles, que `make maps-render` peut recalculer) |
 | Serveurs de jeu (AMP) | `ssd_tank/amp-db` (MySQL) | `ssd_tank/amp` (instances et mondes, `/home/amp`) |
@@ -346,6 +347,7 @@ Le seul piège : un service qui écrit ses données ailleurs, par exemple dans u
 | Déployer srv-main | `make deploy` |
 | Déployer srv-backup | `make deploy-backup` |
 | Rendre les cartes des mondes archivés de Litopia | `make maps-render` (une seule saison : `MAPS=litopia-s7` ; la refaire en entier : `FORCE=litopia-s7`). Suivi dans Grafana, tableau « Cartes de Litopia » |
+| Calculer les collisions des cartes déjà rendues | `make maps-collisions` (fait aussi après chaque rendu) |
 | Redéployer un seul rôle / service | `make deploy TAGS=immich`, `make deploy-backup TAGS=backup` (liste : [TAGS.md](TAGS.md)) |
 | Voir les conteneurs (sur srv-main) | `docker ps` |
 | Éditer les mots de passe (le fichier reste chiffré) | `make secrets` |

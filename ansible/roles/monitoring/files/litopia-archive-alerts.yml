@@ -1,0 +1,105 @@
+---
+# Métriques de l'API de l'archive de Litopia (litopia-archive-api:8080/metrics) et de ses conteneurs
+groups:
+  - name: litopia_archive_alerts
+    interval: 30s
+    rules:
+      - alert: LitopiaArchiveApiDown
+        expr: up{job="litopia-archive"} == 0
+        for: 5m
+        labels:
+          severity: warning
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "API de l'archive de Litopia indisponible"
+          description: "L'API ne répond plus depuis 5 minutes : plus aucune fiche ne peut être modifiée. La partie publique, servie par nginx, continue. Voir : docker logs litopia-archive-api"
+
+      - alert: LitopiaArchivePublicDown
+        expr: time() - container_last_seen{name="litopia-archive"} > 60
+        for: 5m
+        labels:
+          severity: critical
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "Archive de Litopia hors ligne"
+          description: "Le conteneur nginx litopia-archive ne tourne plus : le site, l'Atlas et le jeu ne peuvent plus lire les fiches ni les images."
+
+      - alert: LitopiaAtelierDown
+        expr: time() - container_last_seen{name="litopia-atelier"} > 60
+        for: 10m
+        labels:
+          severity: warning
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "Atelier IA de Litopia arrêté"
+          description: "Les propositions acceptées ne sont plus traitées ; elles attendent. Voir : docker logs litopia-atelier"
+
+      - alert: LitopiaAgentBudgetReached
+        expr: litopia_archive_agent_spend_limit_dollars - litopia_archive_agent_spend_dollars < 3 and on() litopia_archive_proposals{state="acceptee"} > 0
+        for: 10m
+        labels:
+          severity: info
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "Plafond de dépense des agents atteint ({{ $labels.period }})"
+          description: "Des propositions acceptées attendent : il reste moins que le budget d'une proposition."
+
+      - alert: LitopiaAgentsFailing
+        expr: increase(litopia_archive_agent_runs_total{result="echoue"}[6h]) > 4
+        labels:
+          severity: warning
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "Les agents de l'archive échouent"
+          description: "Plus de 4 traitements échoués en 6 heures. La raison est dans chaque traitement, et dans docker logs litopia-atelier."
+
+      # Un commit fait à la main ou venu de GitHub contient une erreur
+      - alert: LitopiaArchiveInvalidVersion
+        expr: litopia_archive_invalid_version == 1
+        for: 10m
+        labels:
+          severity: warning
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "Fiches de l'archive refusées au contrôle"
+          description: "La dernière version du dépôt ne passe pas le contrôle : l'archive sert la précédente et refuse les modifications. Le détail est dans https://litopia.fr/api/archive/etat"
+
+      - alert: LitopiaArchiveSyncFailing
+        expr: litopia_archive_sync_failing == 1
+        for: 1h
+        labels:
+          severity: warning
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "Copie GitHub de l'archive en panne"
+          description: "L'archive ne s'échange plus avec son dépôt GitHub depuis une heure : conflit, clé refusée ou GitHub injoignable. Voir : docker logs litopia-archive-api"
+
+      - alert: LitopiaArchiveMediaMissing
+        expr: litopia_archive_media_missing > 0
+        for: 30m
+        labels:
+          severity: warning
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "Médias manquants dans l'archive"
+          description: "{{ $value }} médias cités par des fiches publiées sont absents du stockage. Les renvoyer avec scripts/litopia-archive/push.sh"
+
+      # 503 : un refus volontaire, déjà couvert par LitopiaArchiveInvalidVersion
+      - alert: LitopiaArchiveErrors
+        expr: sum(increase(litopia_archive_http_request_duration_seconds_count{code=~"5..",code!="503"}[15m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+          component: litopia
+          subsystem: archive
+        annotations:
+          summary: "Erreurs de l'API de l'archive"
+          description: "{{ $value | humanize }} erreurs internes en 15 minutes. Voir : docker logs litopia-archive-api"

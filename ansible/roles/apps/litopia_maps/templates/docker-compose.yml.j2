@@ -68,6 +68,26 @@ services:
       - {{ storage.media.litopia_worlds }}:/app/worlds:ro
       - {{ litopia_maps_mods_dir }}:/app/mods:ro
 
+  # Collisions des cartes rendues, pour le jeu LitopiaElytra : lit les tuiles détaillées d'une carte et
+  # écrit maps/<carte>/collisions/, que nginx sert avec le reste. Lancé par le même script, après BlueMap.
+  litopia-maps-collisions:
+    image: ghcr.io/litopiacommunity/litopia-collisions:{{ docker_versions.litopia_maps.collisions }}
+    profiles:
+      - render
+    user: "{{ common_system_user }}:{{ common_system_group }}"
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    cpu_shares: {{ litopia_maps_render_cpu_shares }}
+    deploy:
+      resources:
+        limits:
+          cpus: '{{ litopia_maps_render_cpus }}'
+          memory: {{ litopia_maps_collisions_memory }}
+    volumes:
+      - {{ litopia_maps_web_dir }}/maps:/maps
+
 networks:
   proxy:
     name: {{ docker_proxy_network_name }}

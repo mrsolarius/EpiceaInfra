@@ -47,6 +47,7 @@ enabled_services:
   - monitoring
   - litopia
   - litopia_maps
+  - litopia_archive
   - backpaking
   - amp
 
@@ -142,6 +143,11 @@ zfs_datasets:
     owner: "{{ common_system_user }}"
     group: "{{ common_system_group }}"
 
+  # Archive de Litopia : fiches (git), photos, vidéos et sons, envoyés par scripts/litopia-archive/push.sh
+  - name: "tank/litopia-archive"
+    owner: "{{ common_system_user }}"
+    group: "{{ common_system_group }}"
+
   # --- SSD bases de données (ssd_tank) ---
   # recordsize 16K : adapté aux pages PostgreSQL (8K) sans trop d'amplification
   - name: "ssd_tank/immich-db"
@@ -149,6 +155,8 @@ zfs_datasets:
   - name: "ssd_tank/nextcloud-db"
     properties: {recordsize: "16K", logbias: "latency"}
   - name: "ssd_tank/litopia-db"
+    properties: {recordsize: "16K", logbias: "latency"}
+  - name: "ssd_tank/litopia-archive-db"
     properties: {recordsize: "16K", logbias: "latency"}
   - name: "ssd_tank/backpaking-db"
     properties: {recordsize: "16K", logbias: "latency"}

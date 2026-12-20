@@ -1,0 +1,43 @@
+#!/bin/bash
+# ========================================
+# Collisions des cartes archivées de Litopia - Géré par Ansible
+# ========================================
+# Usage : litopia-maps-collisions [carte...]   (sans argument : toutes les cartes rendues)
+# Tire des tuiles BlueMap les collisions des blocs, pour le jeu LitopiaElytra, dans maps/<carte>/collisions/.
+# Lancé par litopia-maps-render après chaque carte, et par litopia-maps-collisions.service à la fin de
+# chaque rendu et à chaque déploiement. Seuls les carrés dont une tuile a changé sont refaits.
+set -u
+
+DIR='{{ litopia_maps_dir }}'
+MAPS='{{ litopia_maps_web_dir }}/maps'
+cd "$DIR" || exit 1
+
+# Un seul calcul à la fois : le rendu et le service peuvent le demander en même temps
+exec 9> /run/litopia-maps-collisions.lock
+flock 9
+# Reste d'un arrêt brutal : son nom serait pris
+docker rm -f litopia-maps-collisions > /dev/null 2>&1
+
+mapfile -t known < <(jq -r '.maps[].id' api/index.json)
+maps=("$@")
+(( $# )) || maps=("${known[@]}")
+
+# Le dernier rendu de cette carte est en cours, ou n'est pas allé au bout (carte jamais suivie : réputée finie)
+unfinished() {
+  local last
+  last=$(awk -F '\t' -v m="$1" '$3 == m && $2 != "queued" { e = $2 } END { print e }' render-events.log 2> /dev/null)
+  [[ -n "$last" && "$last" != done ]]
+}
+
+n_failed=0
+for id in "${maps[@]}"; do
+  # Un Nether publié aussi sans coupe n'a pas besoin de collisions : on vole dans la carte complète
+  [[ "$id" == *_nether && " ${known[*]} " == *" ${id}_complet "* ]] && continue
+  if [[ ! -f "$MAPS/$id/settings.json" ]] || unfinished "$id"; then
+    echo "=== $id : rendu absent ou inachevé, collisions remises à plus tard"
+    continue
+  fi
+  docker compose --profile render run --rm -T --name litopia-maps-collisions litopia-maps-collisions \
+    /maps "$id" --threads {{ litopia_maps_collisions_threads }} < /dev/null || n_failed=$((n_failed + 1))
+done
+(( n_failed == 0 ))

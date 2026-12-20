@@ -1,0 +1,92 @@
+# ========================================
+# Archive de Litopia - Généré par Ansible
+# ========================================
+# Traefik a déjà retiré {{ litopia_archive_base_path }} du début des adresses.
+#   /data.json                    toutes les fiches publiques en un fichier
+#   /v1/...json                   les mêmes, par type et une par une
+#   /medias/<id>.<ext>            photos, vidéos et sons publiés ; /vignettes/<id>.webp
+#   tout le reste                 l'API, relayée à litopia-archive-api (jeton exigé)
+# Seul le dossier public/ est monté ici : les originaux et les jetons sont hors de portée de nginx.
+
+server {
+    listen 80;
+    server_name _;
+    root /srv/archive;
+    server_tokens off;
+    absolute_redirect off;
+    autoindex off;
+    access_log off;
+
+    gzip on;
+    gzip_types application/json;
+    gzip_min_length 1k;
+    gzip_proxied any;
+    gzip_vary on;
+
+    # Hérités par tous les blocs ci-dessous, sauf l'API qui a les siens. Tout ce qui est ici est
+    # public : n'importe quel site peut le lire.
+    add_header Access-Control-Allow-Origin "*" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    types {
+        application/json json;
+        image/png png;
+        image/jpeg jpg jpeg;
+        image/gif gif;
+        image/webp webp;
+        image/avif avif;
+        video/mp4 mp4;
+        video/quicktime mov;
+        video/webm webm;
+        audio/mpeg mp3;
+        audio/ogg ogg opus;
+        audio/wav wav;
+        audio/flac flac;
+        audio/mp4 m4a;
+    }
+    default_type application/octet-stream;
+
+    location = /healthz {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location = / {
+        return 302 {{ litopia_archive_base_path }}/v1/index.json;
+    }
+
+    # Les fiches : le navigateur redemande à chaque fois, et reçoit 304 si rien n'a changé
+    location = /data.json {
+        expires -1;
+    }
+    location /v1/ {
+        expires -1;
+    }
+
+    location /medias/ {
+        expires {{ litopia_archive_media_cache }};
+    }
+    location /vignettes/ {
+        expires {{ litopia_archive_media_cache }};
+    }
+
+    # Tout le reste est l'API : /etat, /fiches/…, /propositions…, qui s'appellent /api/… chez elle
+    location / {
+        # Nom résolu à chaque requête : nginx démarre et sert le public même si l'API est arrêtée
+        resolver 127.0.0.11 valid=10s;
+        set $api litopia-archive-api;
+        # Après « set » : « break » arrête aussi les « set » qui suivent
+        rewrite ^/(.*)$ /api/$1 break;
+        proxy_pass http://$api:8080;
+        proxy_http_version 1.1;
+        # L'identifiant suit la requête dans le journal de l'API, et l'adresse du visiteur aussi
+        proxy_set_header X-Request-Id $request_id;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Host $host;
+        # Une vidéo passe directement à l'API, sans être recopiée ici
+        client_max_body_size {{ litopia_archive_upload_max }};
+        proxy_request_buffering off;
+        proxy_read_timeout 300s;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+}

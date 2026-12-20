@@ -1,0 +1,86 @@
+---
+# ========================================
+# Role: apps/litopia_archive
+# Description: Données et médias de l'archive de Litopia (nginx + API d'édition)
+# ========================================
+
+# Sans son dataset, le rôle écrirait les médias à la racine de tank
+- name: Vérifier le dataset ZFS de l'archive
+  ansible.builtin.command: mountpoint -q {{ litopia_archive_dir }}
+  register: litopia_archive_mount
+  changed_when: false
+  failed_when: false
+
+- name: Refuser de déployer sans le dataset
+  ansible.builtin.assert:
+    that: litopia_archive_mount.rc == 0
+    fail_msg: "Dataset tank/litopia-archive absent : lancer d'abord make deploy TAGS=zfs"
+    quiet: true
+
+- name: Créer l'arborescence de l'archive
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+    owner: "{{ common_system_user }}"
+    group: "{{ common_system_group }}"
+  loop:
+    - {path: "{{ litopia_archive_dir }}/public", mode: '0755'}
+    - {path: "{{ litopia_archive_dir }}/medias", mode: '0750'}  # originaux, privés compris
+    - {path: "{{ litopia_archive_dir }}/depot", mode: '0750'}
+    - {path: "{{ litopia_archive_dir }}/discord", mode: '0750'}  # historique Discord, pour l'atelier
+    - {path: "{{ litopia_archive_dir }}/attente", mode: '0750'}  # médias proposés, pas encore acceptés
+    - {path: "{{ litopia_archive_dir }}/prive", mode: '0700'}  # jetons
+    - {path: "{{ litopia_archive_compose_dir }}/nginx", mode: '0755'}
+  loop_control:
+    label: "{{ item.path }}"
+  vars:
+    litopia_archive_compose_dir: "{{ storage.ansible.compose }}/litopia-archive"
+
+- name: Vérifier que les fiches sont sur le serveur
+  ansible.builtin.stat:
+    path: "{{ litopia_archive_dir }}/depot/donnees"
+  register: litopia_archive_records
+
+- name: Rappeler le premier envoi
+  ansible.builtin.debug:
+    msg: "Aucune fiche dans {{ litopia_archive_dir }}/depot : lancer scripts/litopia-archive/push.sh depuis le PC, puis redéployer. La stack n'est pas démarrée."
+  when: not litopia_archive_records.stat.exists
+
+- name: Installer la clé GitHub de l'archive
+  ansible.builtin.copy:
+    content: "{{ litopia_archive_git_key | trim }}\n"
+    dest: "{{ litopia_archive_dir }}/prive/github"
+    mode: '0600'
+    owner: "{{ common_system_user }}"
+    group: "{{ common_system_group }}"
+  no_log: true
+  when: litopia_archive_git_sync | bool
+
+# Généré ici et non par app_stack : nginx doit être rechargé quand il change
+- name: Générer la configuration nginx
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ storage.ansible.compose }}/litopia-archive/nginx/default.conf"
+    mode: '0644'
+  register: litopia_archive_nginx_conf
+
+- name: Déployer l'archive
+  ansible.builtin.import_role:
+    name: app_stack
+  vars:
+    app_name: litopia-archive
+    app_database: true
+    app_ghcr_login: true
+    app_start: "{{ litopia_archive_records.stat.exists }}"
+    app_files:
+      - {src: litopia-archive-db.env.j2, dest: .env, mode: '0600'}
+      - {src: litopia-archive-api.env.j2, dest: litopia-archive-api.env, mode: '0600'}
+      - {src: litopia-atelier.env.j2, dest: litopia-atelier.env, mode: '0600'}
+      - {src: docker-compose.yml.j2, dest: docker-compose.yml}
+
+- name: Recharger nginx
+  community.docker.docker_container_exec:
+    container: litopia-archive
+    command: nginx -s reload
+  when: litopia_archive_nginx_conf is changed and litopia_archive_records.stat.exists

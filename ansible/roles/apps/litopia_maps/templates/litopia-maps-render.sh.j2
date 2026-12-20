@@ -5,6 +5,7 @@
 # Usage : litopia-maps-render [carte...]   (sans argument : la file d'attente render-queue)
 # Lancé par litopia-maps-render.service (make maps-render). Rend une carte après l'autre.
 # BlueMap ne refait que ce qui manque : un rendu interrompu reprend là où il s'est arrêté.
+# Après chaque carte, litopia-collisions en tire les collisions, rangées à côté des tuiles (collisions/).
 set -u
 
 DIR='{{ litopia_maps_dir }}'
@@ -44,7 +45,9 @@ start=$(date +%s)
 done_maps=()
 skipped=()
 failed=()
+no_collisions=()
 n_done=0
+n_no_collisions=0
 n_skipped=0
 n_failed=0
 ev run_start
@@ -80,6 +83,8 @@ for id in "${queue[@]}"; do
     current=''; ev done "$id"
     done_maps+=("$id")
     n_done=$((n_done + 1))
+    # La carte est bonne même si ses collisions manquent : le jeu les calcule alors lui-même
+    /usr/local/sbin/litopia-maps-collisions "$id" || { no_collisions+=("$id"); n_no_collisions=$((n_no_collisions + 1)); }
   else
     echo "=== $id : échec (code $?)"
     current=''; ev failed "$id"
@@ -97,13 +102,14 @@ minutes=$(( ($(date +%s) - start) / 60 ))
 summary="Rendues : $n_done (${done_maps[*]:-aucune})"
 (( n_skipped )) && summary+=$'\n'"Mondes absents : ${skipped[*]}"
 (( n_failed )) && summary+=$'\n'"Échecs : ${failed[*]}"
+(( n_no_collisions )) && summary+=$'\n'"Collisions en échec : ${no_collisions[*]}"
 summary+=$'\n'"Durée : ${minutes} min"
 ev run_end
 echo "=== Terminé"
 echo "$summary"
 
 if [[ -n "$WEBHOOK" ]]; then
-  if (( n_failed )); then
+  if (( n_failed + n_no_collisions )); then
     title="⚠️ Cartes Litopia : rendu terminé avec des échecs"
     color=15105570
   else
@@ -116,4 +122,4 @@ if [[ -n "$WEBHOOK" ]]; then
     || echo "Notification Discord non envoyée" >&2
 fi
 
-(( n_failed == 0 ))
+(( n_failed + n_no_collisions == 0 ))

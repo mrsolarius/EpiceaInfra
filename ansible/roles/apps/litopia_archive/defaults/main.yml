@@ -1,0 +1,47 @@
+---
+# ========================================
+# Role: apps/litopia_archive
+# Description: Données et médias de l'archive de Litopia
+# ========================================
+# Quatre parties :
+#   - litopia-archive     : nginx, qui sert la partie publique (fiches, photos, vidéos, sons) ;
+#   - litopia-archive-api : l'édition sous /api/, avec un jeton par personne ou par IA ;
+#   - litopia-archive-db  : PostgreSQL, pour les propositions des joueurs et le travail des agents ;
+#   - litopia-atelier     : les agents IA, s'ils sont configurés (voir plus bas).
+# Le dépôt LitopiaArchive n'a que le code. Les fiches et les médias ne sont que dans le dataset
+# tank/litopia-archive (les fiches y ont leur propre dépôt git). Le premier envoi se fait depuis le
+# PC : scripts/litopia-archive/push.sh. Tant que les fiches ne sont pas sur le serveur, le rôle prépare
+# les dossiers et les fichiers sans démarrer la stack.
+#
+# L'image de l'API est construite par GitHub Actions (dépôt LitopiaArchive, tag v*) et publiée sur
+# GHCR ; sa version est docker_versions.litopia_archive.api.
+
+# Publiée sous un chemin du site de Litopia : https://litopia.fr/api/archive
+litopia_archive_domain: "{{ litopia_domain }}"
+litopia_archive_base_path: "/api/archive"
+
+# Taille maximale d'un média envoyé par l'API
+litopia_archive_upload_max: "2g"
+# Durée de cache des médias dans les navigateurs (syntaxe nginx « expires »). Courte : un média peut
+# être dépublié.
+litopia_archive_media_cache: "1h"
+
+# Copie des fiches sur GitHub, facultative, dans les deux sens (toutes les 5 minutes, et après chaque modification).
+# Demande une clé de déploiement avec écriture : sa partie privée dans le vault,
+# litopia_archive_git_key, et un dépôt privé réservé aux fiches, jamais celui du code. Sans les deux,
+# les fiches et leur historique restent sur le serveur.
+litopia_archive_git_remote: ""
+
+# Atelier : les agents IA qui traitent les propositions acceptées. Il ne démarre que si le vault a
+# litopia_archive_atelier_token (docker exec litopia-archive-api node dist/outils/jeton.js creer "Atelier" agent)
+# et litopia_archive_anthropic_key (clé de la Console Claude).
+litopia_archive_atelier_model: "claude-opus-5-5"
+litopia_archive_atelier_cpus: "2.0"
+litopia_archive_atelier_memory: "3G"
+# Priorité CPU face aux autres conteneurs (1024 par défaut) : l'atelier cède la place
+litopia_archive_atelier_cpu_shares: 128
+
+# Plafonds de dépense des agents, en dollars. Une fois atteints, les propositions attendent
+litopia_archive_budget_proposal: 3
+litopia_archive_budget_day: 10
+litopia_archive_budget_month: 100
