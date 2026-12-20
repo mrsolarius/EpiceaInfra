@@ -7,6 +7,7 @@
 #   /maps/<carte>/settings.json        réglages de la carte (tailles de tuile, niveaux de zoom)
 #   /maps/<carte>/tiles/0/...prbm      géométrie 3D
 #   /maps/<carte>/tiles/<1-3>/...png   vue de dessus, par niveau de zoom
+#   /maps/<carte du Nether>_bati/...   la même carte, avec ce qui est bâti dans le plafond retiré du rendu
 
 # CORS : l'origine de la requête n'est renvoyée que si elle est dans litopia_maps_cors_origins
 map $http_origin $cors_origin {
@@ -53,6 +54,16 @@ server {
         gzip_static always;
         expires {{ litopia_maps_cache }};
 
+        # Constructions du plafond du Nether : les tuiles qui en ont sont dans roof/ (déjà complétées),
+        # tout le reste vient de la carte d'origine. À garder en premier : nginx prend la première
+        # expression qui correspond.
+        location ~ ^/maps/(?<nether>[a-z0-9_]+_nether)_bati/(?<reste>.+)$ {
+            if (-f $document_root/roof/$nether/$reste.gz) {
+                rewrite ^ /roof/$nether/$reste last;
+            }
+            rewrite ^ /maps/$nether/$reste last;
+        }
+
         # État interne du rendu
         location ~* ^/maps/[^/]+/rstate/ {
             return 404;
@@ -62,6 +73,12 @@ server {
         location ~* ^/maps/[^/]+/tiles/ {
             error_page 404 = @empty;
         }
+    }
+
+    location /roof/ {
+        internal;
+        gzip_static always;
+        expires {{ litopia_maps_cache }};
     }
 
     # Jamais mis en cache : la tuile peut apparaître au prochain rendu

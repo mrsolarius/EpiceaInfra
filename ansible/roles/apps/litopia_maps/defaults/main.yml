@@ -25,7 +25,9 @@
 # Champs :
 #   id          : identifiant normé de la saison
 #   name        : nom affiché
-#   dimensions  : parmi overworld, nether, end, aether (réglages dans vars/main.yml)
+#   dimensions  : parmi overworld, nether, end, aether, nether_complet (réglages dans vars/main.yml).
+#                 nether_complet est le Nether sans la coupe du plafond, rendu à part
+#   nether_roof : surcharge de litopia_maps_nether_roof pour une saison dont le Nether est plus haut
 #   modpack     : pour une saison moddée, le modpack joué (nom, version, lien). Ses mods (.jar)
 #                 sont à déposer dans {{ storage.media.litopia_maps }}/mods/<id> : BlueMap y lit
 #                 les modèles et les textures des blocs ajoutés. Sans eux, ces blocs sont rendus
@@ -36,21 +38,21 @@ litopia_maps_seasons:
   # Monde 1.11 réparé puis converti en 1.13.2 sur le serveur (scripts/litopia-maps/reparer-monde-1.12.py)
   - id: litopia-s2
     name: "Litopia Saison 2"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
 
   # Monde resté en 1.12 : BlueMap n'en tire rien tant qu'il n'est pas converti (--forceUpgrade)
   - id: litopia-corona
     name: "Litopia Saison Corona"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
     enabled: false
 
   - id: litopia-s3
     name: "Litopia Saison 3"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
 
   - id: litopia-s4
     name: "Litopia Saison 4"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
 
   # Saison Better Minecraft : moddée, jouée du 25/07/2021 au 02/11/2021 sur un serveur Fabric
   # (Minecraft 1.17). Le monde est celui du « nouveau départ en V4 » annoncé sur Discord le 25/07/2021.
@@ -60,7 +62,7 @@ litopia_maps_seasons:
   # scorch, pigsteel, artifality, croptopia, the_aether, witherite, earthtojavamobs, charm...
   - id: litopia-bettermc
     name: "Litopia Saison Better Minecraft"
-    dimensions: [overworld, nether, end, aether]
+    dimensions: [overworld, nether, end, aether, nether_complet]
     modpack:
       name: "Better Minecraft [FABRIC]"
       version: "v4 (Minecraft 1.17)"
@@ -71,15 +73,18 @@ litopia_maps_seasons:
 
   - id: litopia-s6
     name: "Litopia Saison 6"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
+    # Nether de 192 blocs de haut, bedrock du plafond de y 187 à 191 : la coupe habituelle (90 à 127)
+    # percerait le milieu et laisserait le plafond
+    nether_roof: {min_y: 154, max_y: 191}
 
   - id: litopia-s7
     name: "Litopia Saison 7"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
 
   - id: litopia-s8
     name: "Litopia Saison 8"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
 
   - id: litopia-crea-2019-2021
     name: "Litopia Créatif 2019-2021"
@@ -87,11 +92,11 @@ litopia_maps_seasons:
 
   - id: litopia-crea-2021-2023
     name: "Litopia Créatif 2021-2023"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
 
   - id: litopia-crea-2023-2026
     name: "Litopia Créatif 2023-2026"
-    dimensions: [overworld, nether, end]
+    dimensions: [overworld, nether, end, nether_complet]
 
 # ----------------------------------------
 # Serveur de tuiles (nginx)
@@ -115,6 +120,11 @@ litopia_maps_webapp: false
 # zones seulement traversées par les joueurs : sur neuf régions de passage de la saison 4, 27 tuiles
 # rendues sans cette option, 1 469 avec. Ces chunks sont alors rendus en pleine lumière.
 litopia_maps_ignore_missing_light: true
+# Tranche retirée des cartes du Nether (mask_roof) : le plafond de bedrock (y 123 à 127) et la roche
+# juste dessous. Changer ces valeurs oblige à rendre de nouveau les cartes concernées (FORCE=...).
+litopia_maps_nether_roof:
+  min_y: 90
+  max_y: 127
 # BlueMap télécharge le client Minecraft pour ses textures : cela vaut acceptation de l'EULA de Mojang
 litopia_maps_accept_download: true
 # Le Xeon a 4 cœurs / 8 threads, partagés avec les serveurs de jeu et les autres services

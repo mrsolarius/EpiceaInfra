@@ -6,6 +6,9 @@ litopia_maps_web_dir: "{{ storage.media.litopia_maps }}/web"
 litopia_maps_data_dir: "{{ storage.media.litopia_maps }}/data"
 # Mods des saisons moddées : un dossier de fichiers .jar par saison (<id de la saison>/)
 litopia_maps_mods_dir: "{{ storage.media.litopia_maps }}/mods"
+# Tuiles du Nether complétées des constructions du plafond (<carte du Nether>/tiles/0/...prbm.gz).
+# Hors de web/maps, où BlueMap gère lui-même les fichiers.
+litopia_maps_roof_dir: "{{ litopia_maps_web_dir }}/roof"
 
 # Réglages par dimension : valeurs des configurations générées par BlueMap 5.18, sauf
 # remove_caves_below_y de la surface.
@@ -14,7 +17,8 @@ litopia_maps_mods_dir: "{{ storage.media.litopia_maps }}/mods"
 #       légères), mais des saisons entières de Litopia se sont jouées sous terre.
 #       Changer cette valeur oblige à rendre de nouveau les cartes concernées : supprimer leur
 #       dossier dans storage.media.litopia_maps/web/maps puis relancer make maps-render.
-#   mask_roof : ne rend pas les blocs de y=90 à y=127 (plafond de bedrock du Nether)
+#   mask_roof : ne rend pas le plafond du Nether, pour qu'on en voie l'intérieur d'en haut. La tranche
+#       retirée est litopia_maps_nether_roof (defaults), ou le champ nether_roof de la saison.
 litopia_maps_dimensions:
   overworld:
     key: "minecraft:overworld"
@@ -32,6 +36,16 @@ litopia_maps_dimensions:
     ambient_light: 0.6
     remove_caves_below_y: -10000
     mask_roof: true
+  # Le même Nether sans la coupe : les bases et chemins creusés dans le plafond y sont, mais on ne
+  # voit que du bedrock d'en haut. Pour les vues de près et les collisions, pas pour une vue d'ensemble.
+  nether_complet:
+    key: "minecraft:the_nether"
+    label: "Nether complet"
+    sky_color: "#290000"
+    void_color: "#150000"
+    ambient_light: 0.6
+    remove_caves_below_y: -10000
+    mask_roof: false
   end:
     key: "minecraft:the_end"
     label: "End"

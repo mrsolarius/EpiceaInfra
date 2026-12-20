@@ -3,6 +3,17 @@
 {% for season in litopia_maps_seasons if season.enabled | default(true) | bool %}
 {% for dimension in season.dimensions %}
 {% set id = (season.id | replace('-', '_')) ~ '_' ~ dimension %}
+{# Plafond du Nether : la tranche retirée de cette carte, et les cartes qui la montrent #}
+{% set roof = none %}
+{% if litopia_maps_dimensions[dimension].mask_roof | bool %}
+{% set cut = season.nether_roof | default(litopia_maps_nether_roof) %}
+{% set roof = {
+  'minY': cut.min_y,
+  'maxY': cut.max_y,
+  'built': id ~ '_bati',
+  'full': (id ~ '_complet') if (dimension ~ '_complet') in season.dimensions else none
+} %}
+{% endif %}
 {% set _ = maps.append({
   'id': id,
   'season': season.id,
@@ -10,6 +21,7 @@
   'modpack': season.modpack | default(none),
   'dimension': dimension,
   'name': season.name ~ ' - ' ~ litopia_maps_dimensions[dimension].label,
+  'roof': roof,
   'settings': base ~ id ~ '/settings.json',
   'tiles': base ~ id ~ '/tiles'
 }) %}

@@ -48,6 +48,7 @@
     - "{{ litopia_maps_web_dir }}/maps"
     - "{{ litopia_maps_data_dir }}"
     - "{{ litopia_maps_mods_dir }}"
+    - "{{ litopia_maps_roof_dir }}"
 
 # ---------- Configuration BlueMap : une carte par saison et par dimension ----------
 # Identifiant de carte : <saison>_<dimension>, avec des _ à la place des - (seuls caractères admis par BlueMap)

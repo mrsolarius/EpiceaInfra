@@ -1,4 +1,5 @@
 {% set dim = litopia_maps_dimensions[item.1] %}
+{% set roof = item.0.nether_roof | default(litopia_maps_nether_roof) %}
 # Généré par Ansible (roles/apps/litopia_maps) - le nom du fichier est l'identifiant de la carte
 world: "/app/worlds/{{ item.0.id }}"
 dimension: "{{ dim.key }}"
@@ -19,8 +20,8 @@ render-mask: [
 {% if dim.mask_roof %}
   {
     subtract: true
-    min-y: 90
-    max-y: 127
+    min-y: {{ roof.min_y }}
+    max-y: {{ roof.max_y }}
   }
 {% endif %}
 ]
