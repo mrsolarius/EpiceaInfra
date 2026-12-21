@@ -1,11 +1,11 @@
 [Unit]
-Description=Collisions des cartes archivées de Litopia
+Description=Collisions des mondes archivés de Litopia
 After=docker.service
 Requires=docker.service
-RequiresMountsFor={{ storage.media.litopia_maps }}
+RequiresMountsFor={{ storage.media.litopia_maps }} {{ storage.media.litopia_worlds }}
 
-# Pas de section [Install] : lancé à la fin de chaque rendu (OnSuccess et OnFailure de
-# litopia-maps-render.service), à chaque déploiement, ou par make maps-collisions.
+# Pas de section [Install] : lancé à chaque déploiement du rôle (make maps-collisions le fait seul).
+# Indépendant du rendu BlueMap : les deux peuvent tourner en même temps.
 [Service]
 Type=exec
 ExecStart=/usr/local/sbin/litopia-maps-collisions

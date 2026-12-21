@@ -3,9 +3,6 @@ Description=Rendu BlueMap des mondes archivés de Litopia
 After=docker.service
 Requires=docker.service
 RequiresMountsFor={{ storage.media.litopia_maps }} {{ storage.media.litopia_worlds }}
-# Les collisions se calculent après chaque carte ; ce passage-ci rattrape ce qui aurait manqué
-OnSuccess=litopia-maps-collisions.service
-OnFailure=litopia-maps-collisions.service
 
 # Pas de section [Install] : le rendu ne démarre qu'à la demande (make maps-render).
 # Après un redémarrage du serveur, le relancer : BlueMap reprend où il en était.

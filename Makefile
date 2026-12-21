@@ -49,7 +49,7 @@ help:
 	@echo "  make deploy-backup      # Déployer srv-backup + réplication ZFS"
 	@echo "    TAGS=monitoring,proxy # Limiter deploy / deploy-backup à certains tags (docs/TAGS.md)"
 	@echo "  make maps-render        # Rendre les cartes des mondes archivés de Litopia (MAPS=litopia-s7 pour une seule saison)"
-	@echo "  make maps-collisions    # Calculer seulement les collisions des cartes déjà rendues (jeu LitopiaElytra)"
+	@echo "  make maps-collisions    # Calculer les collisions des mondes archivés (jeu LitopiaElytra), sans rendu"
 	@echo ""
 	@echo "Qualité :"
 	@echo "  make validate           # Vérifier la syntaxe des playbooks"
@@ -198,8 +198,7 @@ maps-render:
 		$(if $(FORCE),-e litopia_maps_render_force=$(FORCE)) \
 		ansible/playbooks/site.yml
 
-# Les collisions se calculent après chaque rendu et à chaque déploiement de litopia_maps ; ceci ne fait que ce
-# déploiement, sans lancer de rendu. Suivi : journalctl -fu litopia-maps-collisions sur srv-main.
+# Les collisions se calculent à chaque déploiement de litopia_maps ; ceci fait ce déploiement, sans lancer de rendu. Suivi : journalctl -fu litopia-maps-collisions sur srv-main.
 maps-collisions:
 	$(ANSIBLE_PLAYBOOK) \
 		-i $(ANSIBLE_INVENTORY) \

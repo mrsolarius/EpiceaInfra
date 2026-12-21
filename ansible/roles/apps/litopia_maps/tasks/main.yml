@@ -204,9 +204,8 @@
     no_block: true
   when: litopia_maps_render_start | bool
 
-# Passe sur toutes les cartes déjà rendues et ne refait que ce qui a changé : quelques minutes si tout est à jour.
-# La fin d'un rendu le relance (OnSuccess et OnFailure de litopia-maps-render.service)
-- name: Calculer les collisions des cartes rendues en tâche de fond
+# Passe sur tous les mondes et ne refait que ce qui a changé : quelques minutes si tout est à jour
+- name: Calculer les collisions des mondes en tâche de fond
   ansible.builtin.systemd_service:
     name: litopia-maps-collisions.service
     state: started

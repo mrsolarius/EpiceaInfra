@@ -7,8 +7,8 @@
 #   - litopia-maps        : nginx qui sert les tuiles déjà rendues (API en lecture seule) ;
 #   - litopia-maps-render : BlueMap CLI, lancé à la demande (make maps-render), qui rend
 #                           les mondes de storage.media.litopia_worlds en tuiles ;
-#   - litopia-maps-collisions : lancé après BlueMap sur chaque carte, en tire les collisions
-#                           du jeu LitopiaElytra (image construite par son dépôt).
+#   - litopia-maps-collisions : lit les mondes et en tire les collisions du jeu LitopiaElytra
+#                           (image construite par son dépôt), indépendamment du rendu.
 
 # ----------------------------------------
 # Saisons archivées
@@ -138,7 +138,7 @@ litopia_maps_render_heap: "8G"
 litopia_maps_render_memory: "12G"
 
 # Calcul des collisions. Deux fils par fil de rendu : la moitié attend les disques de tank pendant que
-# l'autre calcule. Il faut compter 250 Mo de mémoire par fil au plus.
+# l'autre décompresse les régions. Il faut compter 250 Mo de mémoire par fil au plus.
 litopia_maps_collisions_threads: "{{ litopia_maps_render_threads * 2 }}"
 litopia_maps_collisions_memory: "6G"
 
