@@ -40,6 +40,12 @@ bluemap() {
   docker compose --profile render run --rm -T --name litopia-maps-render litopia-maps-render "$@"
 }
 
+# Version de Minecraft de chaque saison : BlueMap prend les textures de cette version
+declare -A version_of=()
+{% for season in litopia_maps_seasons %}
+version_of[{{ season.id }}]='{{ season.minecraft_version | default(litopia_maps_minecraft_version) }}'
+{% endfor %}
+
 start=$(date +%s)
 done_maps=()
 skipped=()
@@ -74,9 +80,10 @@ for id in "${queue[@]}"; do
   # force : BlueMap refait toute la carte (-f) au lieu des seuls chunks modifiés
   opts=(-r)
   [[ "${mode_of[$id]:-}" == force ]] && opts=(-r -f)
-  echo "=== $(date '+%F %T') $id : rendu${mode_of[$id]:+ complet (forcé)}"
+  version=${version_of[$path]:-{{ litopia_maps_minecraft_version }}}
+  echo "=== $(date '+%F %T') $id : rendu${mode_of[$id]:+ complet (forcé)}, textures $version"
   current=$id; ev start "$id"
-  if bluemap "${opts[@]}" -m "$id" "${mods[@]}"; then
+  if bluemap -v "$version" "${opts[@]}" -m "$id" "${mods[@]}"; then
     current=''; ev done "$id"
     done_maps+=("$id")
     n_done=$((n_done + 1))

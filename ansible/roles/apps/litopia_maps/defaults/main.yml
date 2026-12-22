@@ -27,6 +27,8 @@
 # Champs :
 #   id          : identifiant normé de la saison
 #   name        : nom affiché
+#   minecraft_version : version jouée à l'époque, dont BlueMap prend les textures (1.13.2 au plus
+#                 ancien). Après un changement, rendre de nouveau les cartes de la saison (FORCE=...)
 #   dimensions  : parmi overworld, nether, end, aether, nether_complet (réglages dans vars/main.yml).
 #                 nether_complet est le Nether sans la coupe du plafond, rendu à part
 #   nether_roof : surcharge de litopia_maps_nether_roof pour une saison dont le Nether est plus haut
@@ -40,20 +42,24 @@ litopia_maps_seasons:
   # Monde 1.11 réparé puis converti en 1.13.2 sur le serveur (scripts/litopia-maps/reparer-monde-1.12.py)
   - id: litopia-s2
     name: "Litopia Saison 2"
+    minecraft_version: "1.13.2"
     dimensions: [overworld, nether, end, nether_complet]
 
   # Monde resté en 1.12 : BlueMap n'en tire rien tant qu'il n'est pas converti (--forceUpgrade)
   - id: litopia-corona
     name: "Litopia Saison Corona"
+    minecraft_version: "1.12.2"
     dimensions: [overworld, nether, end, nether_complet]
     enabled: false
 
   - id: litopia-s3
     name: "Litopia Saison 3"
+    minecraft_version: "1.13.2"
     dimensions: [overworld, nether, end, nether_complet]
 
   - id: litopia-s4
     name: "Litopia Saison 4"
+    minecraft_version: "1.16.5"
     dimensions: [overworld, nether, end, nether_complet]
 
   # Saison Better Minecraft : moddée, jouée du 25/07/2021 au 02/11/2021 sur un serveur Fabric
@@ -64,6 +70,7 @@ litopia_maps_seasons:
   # scorch, pigsteel, artifality, croptopia, the_aether, witherite, earthtojavamobs, charm...
   - id: litopia-bettermc
     name: "Litopia Saison Better Minecraft"
+    minecraft_version: "1.17"
     dimensions: [overworld, nether, end, aether, nether_complet]
     modpack:
       name: "Better Minecraft [FABRIC]"
@@ -75,6 +82,7 @@ litopia_maps_seasons:
 
   - id: litopia-s6
     name: "Litopia Saison 6"
+    minecraft_version: "1.19.2"
     dimensions: [overworld, nether, end, nether_complet]
     # Nether de 192 blocs de haut, bedrock du plafond de y 187 à 191 : la coupe habituelle (90 à 127)
     # percerait le milieu et laisserait le plafond
@@ -82,22 +90,27 @@ litopia_maps_seasons:
 
   - id: litopia-s7
     name: "Litopia Saison 7"
+    minecraft_version: "1.19.4"
     dimensions: [overworld, nether, end, nether_complet]
 
   - id: litopia-s8
     name: "Litopia Saison 8"
+    minecraft_version: "1.21"
     dimensions: [overworld, nether, end, nether_complet]
 
   - id: litopia-crea-2019-2021
     name: "Litopia Créatif 2019-2021"
+    minecraft_version: "1.17"
     dimensions: [overworld]
 
   - id: litopia-crea-2021-2023
     name: "Litopia Créatif 2021-2023"
+    minecraft_version: "1.18.1"
     dimensions: [overworld, nether, end, nether_complet]
 
   - id: litopia-crea-2023-2026
     name: "Litopia Créatif 2023-2026"
+    minecraft_version: "1.21"
     dimensions: [overworld, nether, end, nether_complet]
 
 # ----------------------------------------
@@ -129,6 +142,10 @@ litopia_maps_nether_roof:
   max_y: 127
 # BlueMap télécharge le client Minecraft pour ses textures : cela vaut acceptation de l'EULA de Mojang
 litopia_maps_accept_download: true
+# Textures d'une saison sans minecraft_version. Ne pas prendre la dernière : depuis Minecraft 26.1
+# (bannières) et 26.2 (panneaux, lits), des textures que BlueMap attend n'existent plus, et ces blocs
+# sortent en rose.
+litopia_maps_minecraft_version: "1.21.11"
 # Le Xeon a 4 cœurs / 8 threads, partagés avec les serveurs de jeu et les autres services
 litopia_maps_render_threads: 4
 litopia_maps_render_cpus: "4.0"
