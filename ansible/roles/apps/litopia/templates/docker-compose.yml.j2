@@ -35,6 +35,18 @@ services:
       - "traefik.http.routers.litopia-front.tls.certresolver={{ 'letsencrypt' if proxy_enable_letsencrypt else '' }}"
       - "traefik.http.routers.litopia-front.priority=1"
       - "traefik.http.services.litopia-front.loadbalancer.server.port=4000"
+      # www → domaine nu, en gardant le chemin. Le routeur websecure obtient aussi le certificat
+      # de www. Le HTTP est déjà redirigé vers HTTPS par l'entrypoint web : derrière Cloudflare,
+      # www doit être en « DNS only » ou le SSL de la zone en « Full (strict) », sinon boucle.
+      - "traefik.http.routers.litopia-www.rule=Host(`www.${LITOPIA_DOMAIN}`)"
+      - "traefik.http.routers.litopia-www.entrypoints=websecure"
+      - "traefik.http.routers.litopia-www.service=noop@internal"
+      - "traefik.http.routers.litopia-www.tls=true"
+      - "traefik.http.routers.litopia-www.tls.certresolver={{ 'letsencrypt' if proxy_enable_letsencrypt else '' }}"
+      - "traefik.http.routers.litopia-www.middlewares=litopia-www"
+      - "traefik.http.middlewares.litopia-www.redirectregex.regex=^https://www\\.[^/]+/(.*)"
+      - "traefik.http.middlewares.litopia-www.redirectregex.replacement=https://${LITOPIA_DOMAIN}/$${1}"
+      - "traefik.http.middlewares.litopia-www.redirectregex.permanent=true"
 
   litopia-back:
     image: ghcr.io/litopiacommunity/litopia-back:{{ docker_versions.litopia.backend }}
