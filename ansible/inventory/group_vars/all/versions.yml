@@ -59,7 +59,7 @@ docker_versions:
   # Images privées GHCR : non suivies (Renovate aurait besoin d'un token read:packages)
   litopia:
     frontend: "v1.3.0"
-    backend: "v1.2.1"
+    backend: "v1.2.2"
   backpaking:
     frontend: "v1.1.4"
     backend: "v2.1.4"
