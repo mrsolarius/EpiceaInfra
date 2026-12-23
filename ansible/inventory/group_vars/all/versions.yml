@@ -20,18 +20,18 @@ docker_versions:
     # renovate: datasource=docker depName=prometheuscommunity/postgres-exporter
     postgres_exporter: "v0.21.1"
     # renovate: datasource=docker depName=oliver006/redis_exporter
-    redis_exporter: "v1.99.0"
+    redis_exporter: "v1.100.0"
 
   # Stack Monitoring
   monitoring:
     # renovate: datasource=docker depName=prom/prometheus
-    prometheus: "v3.16.0"
+    prometheus: "v3.17.0"
     # renovate: datasource=docker depName=prom/alertmanager
     alertmanager: "v0.35.1"
     # renovate: datasource=docker depName=gcr.io/cadvisor/cadvisor
     cadvisor: "v0.55.1"
     # renovate: datasource=docker depName=grafana/grafana
-    grafana: "13.3.2"
+    grafana: "13.4.1"
     # renovate: datasource=docker depName=grafana/loki
     loki: "3.7.11"
     # renovate: datasource=docker depName=grafana/promtail
