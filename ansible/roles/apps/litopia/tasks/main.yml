@@ -1,4 +1,33 @@
 ---
+# Le mod litopia-services tourne dans le serveur Minecraft (AMP, sur l'hôte) : Ansible lui donne
+# ses secrets, le jar se dépose à la main dans mods/. Le serveur les relit à son redémarrage.
+- name: Relier le site au serveur Minecraft
+  when: litopia_game_server_port is defined
+  block:
+    - name: Vérifier la présence du serveur Minecraft
+      ansible.builtin.stat:
+        path: "{{ litopia_game_server_config }}"
+      register: litopia_game_server_dir
+
+    - name: Générer la configuration du mod litopia-services
+      ansible.builtin.template:
+        src: litopia-services.json.j2
+        dest: "{{ litopia_game_server_config }}/litopia-services.json"
+        owner: amp
+        group: amp
+        mode: '0600'
+      no_log: true
+      when: litopia_game_server_dir.stat.exists
+
+    # litopia-back (conteneur) joint le port de l'hôte via le réseau Docker
+    - name: Autoriser Docker à joindre le flux du serveur Minecraft
+      community.general.ufw:
+        rule: allow
+        port: "{{ litopia_game_server_port | string }}"
+        proto: tcp
+        from_ip: 172.16.0.0/12
+        comment: "Litopia statistiques Minecraft (litopia-back)"
+
 - name: Déployer Litopia
   ansible.builtin.import_role:
     name: app_stack

@@ -56,6 +56,11 @@ amp_web_routes:
   - {name: amp, domain: "dashboard.{{ litopia_domain }}", port: 8080}
   - {name: bluemap, domain: "bluemap.{{ litopia_domain }}", port: 8100}
 
+# Serveur Minecraft de Litopia : le mod litopia-services y publie les statistiques des joueurs
+# (flux SSE lu par litopia-back) et relie le tchat à Discord
+litopia_game_server_port: 8110
+litopia_game_server_config: "/home/amp/.ampdata/instances/Litopia/Minecraft/config"
+
 # Cartes des mondes archivés : publiées sous /archive du domaine de la carte live ci-dessus
 litopia_maps_domain: "bluemap.{{ litopia_domain }}"
 litopia_maps_base_path: "/archive"

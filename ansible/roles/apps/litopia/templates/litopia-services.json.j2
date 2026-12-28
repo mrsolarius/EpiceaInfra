@@ -1,0 +1,14 @@
+{
+  "discord": {
+    "enabled": true,
+    "botToken": {{ litopia_discord_client_token | to_json }},
+    "channelId": {{ litopia_discord_chat_channel_id | string | to_json }},
+    "webhookUrl": {{ litopia_discord_chat_webhook_url | to_json }}
+  },
+  "site": {
+    "enabled": true,
+    "bindAddress": "0.0.0.0",
+    "port": {{ litopia_game_server_port }},
+    "token": {{ litopia_game_server_token | to_json }}
+  }
+}
