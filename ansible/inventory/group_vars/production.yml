@@ -51,6 +51,10 @@ enabled_services:
   - backpaking
   - amp
 
+# Archive de Litopia : copie des fiches sur GitHub, dans les deux sens (dépôt privé réservé aux fiches,
+# clé de déploiement litopia_archive_git_key dans le vault)
+litopia_archive_git_remote: "git@github.com:LitopiaCommunity/LitopiaArchiveData.git"
+
 # AMP (serveurs de jeu) : sites web publiés par Traefik
 amp_web_routes:
   - {name: amp, domain: "dashboard.{{ litopia_domain }}", port: 8080}
