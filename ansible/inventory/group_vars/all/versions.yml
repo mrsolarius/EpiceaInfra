@@ -66,8 +66,8 @@ docker_versions:
   litopia_archive:
     # renovate: datasource=docker depName=nginx
     nginx: "1.29-alpine"
-    api: "v0.6.0"  # image GHCR, non suivie
-    atelier: "v0.6.0"  # image GHCR, non suivie : même dépôt, même tag que l'API
+    api: "v0.12.0"  # image GHCR, non suivie
+    atelier: "v0.12.0"  # image GHCR, non suivie : même dépôt, même tag que l'API
   litopia_maps:
     # renovate: datasource=docker depName=nginx
     nginx: "1.29-alpine"

@@ -43,5 +43,5 @@ litopia_archive_atelier_cpu_shares: 128
 
 # Plafonds de dépense des agents, en dollars. Une fois atteints, les propositions attendent
 litopia_archive_budget_proposal: 3
-litopia_archive_budget_day: 10
-litopia_archive_budget_month: 100
+litopia_archive_budget_day: 30
+litopia_archive_budget_month: 200
